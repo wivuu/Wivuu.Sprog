@@ -9,9 +9,9 @@ using Sprache;
 using Wivuu.Sprog;
 using static System.Char;
 
-BenchmarkRunner.Run<benchmarks.Simple>();
-BenchmarkRunner.Run<benchmarks.Xml>();
-BenchmarkRunner.Run<benchmarks.Json>();
+// BenchmarkRunner.Run<benchmarks.Simple>();
+// BenchmarkRunner.Run<benchmarks.Xml>();
+// BenchmarkRunner.Run<benchmarks.Json>();
 
 namespace benchmarks
 {
