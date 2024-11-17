@@ -9,9 +9,9 @@ using Sprache;
 using Wivuu.Sprog;
 using static System.Char;
 
-// BenchmarkRunner.Run<benchmarks.Simple>();
-// BenchmarkRunner.Run<benchmarks.Xml>();
-// BenchmarkRunner.Run<benchmarks.Json>();
+BenchmarkRunner.Run<benchmarks.Simple>();
+BenchmarkRunner.Run<benchmarks.Xml>();
+BenchmarkRunner.Run<benchmarks.Json>();
 
 namespace benchmarks
 {
@@ -101,7 +101,7 @@ namespace benchmarks
 
         [Benchmark(Baseline = true)]
         public void SprogXml() =>
-            SprogXmlParser.TryParse(SourceXml, out var _);
+            SprogXmlParser.XmlParser.TryParse(SourceXml, out var _);
 
         [Benchmark]
         public void SpracheXml() =>
@@ -127,7 +127,7 @@ namespace benchmarks
 
         [Benchmark(Baseline = true)]
         public void SprogJson() =>
-            SprogJsonParser.TryParse(GoodJson, out var _);
+            SprogJsonParser.JsonParser.TryParse(GoodJson, out var _);
 
         [Benchmark]
         public void SystemTextJson() =>

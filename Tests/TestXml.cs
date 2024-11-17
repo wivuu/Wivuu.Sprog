@@ -1,7 +1,8 @@
 using System.Diagnostics.CodeAnalysis;
+using Wivuu.Sprog;
 using static System.Char;
 
-namespace Wivuu.Sprog;
+namespace SprogXmlParser;
 
 public class XmlDocument
 {
@@ -35,7 +36,7 @@ public class Node : Item
     }
 }
 
-public static class SprogXmlParser
+public static class XmlParser
 {
     static Parser ParseIdentifier(this Parser input, out string identifier) =>
         input.Skip(IsWhiteSpace)
@@ -167,7 +168,7 @@ public class TestXml
     {
         XmlDocument doc;
         foreach (var good in GoodXml)
-            Assert.True(SprogXmlParser.TryParse(good, out doc));
+            Assert.True(XmlParser.TryParse(good, out doc));
     }
 
     [Fact]
@@ -175,6 +176,6 @@ public class TestXml
     {
         XmlDocument doc;
         foreach (var bad in BadXml)
-            Assert.False(SprogXmlParser.TryParse(bad, out doc));
+            Assert.False(XmlParser.TryParse(bad, out doc));
     }
 }

@@ -1,7 +1,8 @@
 ﻿using static System.Char;
 using System.Buffers;
+using Wivuu.Sprog;
 
-namespace Wivuu.Sprog;
+namespace SprogJsonParser;
 
 public abstract class JsonValue;
 
@@ -63,7 +64,7 @@ public class JsonLiteral(object? value) : JsonValue
         };
 }
 
-public static class SprogJsonParser
+public static class JsonParser
 {
     static readonly SearchValues<char> IsDigitOrExponent = SearchValues.Create("0123456789.eE+-");
     public static Parser ParseNumber(this Parser input, out double decimalValue) =>
@@ -264,7 +265,7 @@ public class TestJson
     {
         JsonDocument doc;
         foreach (var good in GoodJson)
-            Assert.True(SprogJsonParser.TryParse(good, out doc));
+            Assert.True(JsonParser.TryParse(good, out doc));
     }
 
     [Fact]
@@ -272,6 +273,6 @@ public class TestJson
     {
         JsonDocument doc;
         foreach (var bad in BadJson)
-            Assert.False(SprogJsonParser.TryParse(bad, out doc));
+            Assert.False(JsonParser.TryParse(bad, out doc));
     }
 }
