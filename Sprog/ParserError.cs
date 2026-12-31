@@ -29,15 +29,14 @@ public class ParserError
         // TODO: Also retrieve text 'surrounding' the error:
         // MyCodeFile.xml(24, 4) Expected end tag </li> at `some stuff</lli>`
 
-        for (var line = 1; !prevline.IsEOF(); ++line)
+        for (var line = 1; ; ++line)
         {
-            var nextline = prevline
-                .Skip(c => c != '\n')
-                .SkipOne();
+            var lineEnd  = prevline.Skip(c => c != '\n');
+            var nextline = lineEnd.SkipOne();
 
-            // If we've passed the index, go back and
-            // find the column
-            if (nextline.Length <= Remaining) 
+            // If the next line starts after the index, or there is
+            // no next line, the index is on this line
+            if (lineEnd.IsEOF() || nextline.Length < Remaining)
             {
                 var index     = fromText.Length - Remaining;
                 var lineStart = fromText.Length - prevline.Buffer.Length;

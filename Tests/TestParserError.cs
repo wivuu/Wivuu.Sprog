@@ -1,0 +1,23 @@
+namespace Wivuu.Sprog;
+
+public class TestParserError
+{
+    [Theory]
+    [InlineData("ab\ncd", 0, 1, 1)]
+    [InlineData("ab\ncd", 2, 1, 3)] // At the newline
+    [InlineData("ab\ncd", 3, 2, 1)] // First character of a line
+    [InlineData("ab\ncd", 4, 2, 2)]
+    [InlineData("ab\ncd", 5, 2, 3)] // End of input
+    [InlineData("ab\n", 3, 2, 1)]   // End of input, after a trailing newline
+    [InlineData("\n\nx", 1, 2, 1)]  // Empty line
+    [InlineData("\n\nx", 2, 3, 1)]
+    [InlineData("a\r\nb", 3, 2, 1)]
+    [InlineData("", 0, 1, 1)]
+    public void TestLineAndColumn(string text, int index, int line, int col)
+    {
+        var error = new ParserError(text.Length - index, "expected")
+            .CalculateLineAndCol(text);
+
+        Assert.Equal((line, col), error.LineAndColumn);
+    }
+}
