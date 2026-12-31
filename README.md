@@ -22,7 +22,11 @@ TakeIdentifier(" abc123  ", out var id);
 Assert.AreEqual("abc123", id);
 ```
 
-[Sprog Naive XML parser](./Tests/TestXml.cs)
+More examples:
+
+- [Naive XML parser](./Tests/TestXml.cs)
+- [JSON parser](./Tests/TestJson.cs)
+- [Streaming CSV reader](./Tests/TestCsv.cs)
 
 ## NetWasm
 
