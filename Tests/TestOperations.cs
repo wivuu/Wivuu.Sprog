@@ -105,6 +105,51 @@ public class TestOperations
     }
 
     [Fact]
+    public void TestPeekNegativeLength()
+    {
+        foreach (var input in Inputs)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => { new Parser(input).Peek(-1, out string? _); });
+            Assert.Throws<ArgumentOutOfRangeException>(() => { new Parser(input).Peek(-1, out ReadOnlySpan<char> _); });
+        }
+    }
+
+    [Fact]
+    public void TestPredicateIsCalledOncePerCharacterInOrder()
+    {
+        foreach (var input in Inputs)
+        {
+            var calls = "";
+
+            new Parser(input).Skip(c => { calls += c; return c == 'a'; });
+
+            var matched = input.Length - input.TrimStart('a').Length;
+            Assert.Equal(input[..Math.Min(matched + 1, input.Length)], calls);
+        }
+    }
+
+    [Fact]
+    public void TestWords()
+    {
+        static bool isSpace(char c) => c == 'c';
+
+        foreach (var input in Inputs)
+        {
+            var rest = new Parser(input).TakeMany(
+                (ref Parser rest) => rest
+                    .Skip(isSpace)
+                    .Take(Utilities.Not(isSpace), out string word)
+                    .Rest(out rest)
+                    .Return((word.Length > 0, word)),
+                out var words
+            );
+
+            Assert.True(rest.IsEOF());
+            Assert.Equal(input.Split('c', StringSplitOptions.RemoveEmptyEntries), words);
+        }
+    }
+
+    [Fact]
     public void TestTakeManyKeepsInputConsumedByFailure()
     {
         // Consumes a character even when it fails

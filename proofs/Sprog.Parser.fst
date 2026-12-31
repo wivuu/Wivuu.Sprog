@@ -62,6 +62,34 @@ let match_while_take (p: predicate) (b: buffer) (take: int)
   = let len = if length b <= take then length b else take in
     if len < 0 then 0 else match_while_loop p b len 0
 
+/// A predicate that may read and change state, such as a captured variable
+type stateful_predicate (st: Type) = st -> char -> bool & st
+
+/// The state after calling [p] once on each of the first [n] characters, in order
+let rec state_after (#st: Type) (p: stateful_predicate st) (s: st) (b: buffer)
+                    (n: nat{n <= length b})
+  : st
+  = if n = 0 then s else snd (p (state_after p s b (n - 1)) (index b (n - 1)))
+
+/// MatchWhile(Predicate) again, for predicates with state. It calls the predicate
+/// once per character, in order, stopping after the first one that fails.
+let rec match_while_stateful (#st: Type) (p: stateful_predicate st) (s0: st) (b: buffer)
+                             (i: nat{i <= length b}) (s: st)
+  : Pure (nat & st)
+    (requires s == state_after p s0 b i /\
+              (forall (j: nat). j < i ==> fst (p (state_after p s0 b j) (index b j))))
+    (ensures fun (n, s') ->
+      n <= length b /\
+      (forall (j: nat). j < n ==> fst (p (state_after p s0 b j) (index b j))) /\
+      (n < length b ==> not (fst (p (state_after p s0 b n) (index b n)))) /\
+      s' == state_after p s0 b (if n < length b then n + 1 else n))
+    (decreases length b - i)
+  = if i < length b then begin
+      let (ok, s') = p s (index b i) in
+      if ok then match_while_stateful p s0 b (i + 1) s' else (i, s')
+    end
+    else (i, s)
+
 (*** Take *)
 
 /// Take(out char)
@@ -96,15 +124,24 @@ let take_while (p: predicate) (b: buffer)
 
 (*** Peek *)
 
-/// Peek(int, out ReadOnlySpan<char>) and Peek(int, out string?). `None` is the
-/// C# `default`. A negative length throws in C#, so it is excluded here.
-let peek (n: nat) (b: buffer)
-  : Pure (option buffer) (requires True)
+type peeked =
+  | Default
+  | Match: buffer -> peeked
+  | OutOfRange // ArgumentOutOfRangeException, from slicing
+
+/// Peek(int, out ReadOnlySpan<char>) and Peek(int, out string?): throws only for
+/// a negative length
+let peek (n: int) (b: buffer)
+  : Pure peeked (requires True)
     (ensures fun r ->
       match r with
-      | None -> length b < n
-      | Some m -> n <= length b /\ length m == n /\ b `equal` append m (slice b n (length b)))
-  = if length b < n then None else Some (slice b 0 n)
+      | OutOfRange -> n < 0
+      | Default -> length b < n
+      | Match m -> 0 <= n /\ n <= length b /\ length m == n /\
+                   b `equal` append m (slice b n (length b)))
+  = if length b < n then Default
+    else if n < 0 then OutOfRange
+    else Match (slice b 0 n)
 
 /// Peek(out char)
 let peek_one (b: buffer)
@@ -258,6 +295,16 @@ let skip_if_span (v b: buffer)
       (true, slice b (length v) (length b))
     end
     else (false, b)
+
+/// Skipping a literal in two parts is the same as skipping it whole, if the
+/// input starts with all of it
+let skip_span_split (v w b: buffer)
+  : Lemma (requires starts_with (append v w) b)
+          (ensures skip_span w (skip_span v b) == skip_span (append v w) b)
+  = let rest = skip_span (append v w) b in
+    append_assoc v w rest;
+    skip_span_append v (append w rest);
+    skip_span_append w rest
 
 (*** Not, Or *)
 

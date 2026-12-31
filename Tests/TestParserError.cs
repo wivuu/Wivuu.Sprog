@@ -20,4 +20,16 @@ public class TestParserError
 
         Assert.Equal((line, col), error.LineAndColumn);
     }
+
+    [Theory]
+    [InlineData("ab\ncd", 7, 1, -1)] // More remaining than the text has
+    [InlineData("", 1, 1, 0)]
+    [InlineData("ab\ncd", -2, 2, 5)] // Two past the end
+    public void TestInvalidRemaining(string text, int remaining, int line, int col)
+    {
+        var error = new ParserError(remaining, "expected")
+            .CalculateLineAndCol(text);
+
+        Assert.Equal((line, col), error.LineAndColumn);
+    }
 }
