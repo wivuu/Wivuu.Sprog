@@ -12,23 +12,27 @@ the same change:
 2. Update the function's model and proof in `proofs/`, or add them. A change to
    the C# with no matching change to its model leaves the proof describing code
    that no longer exists.
-3. Run both checks. The work is not finished until both pass:
+3. Update the function's entry in `proofs/sync.json`, or add one. It holds a hash
+   of the C# and of its F* model, and `dotnet test` fails if either has changed.
+   The failure message gives the new hash.
+4. Run both checks. The work is not finished until both pass, and CI requires
+   both:
 
    ```bash
    dotnet test
    ./proofs/verify.sh
    ```
 
+A hash in `sync.json` says that someone compared the C# with its model. Never
+update one just to make the test pass: read both versions first, and tell the
+user what you compared.
+
 Proofs are in addition to xUnit tests, not a replacement for them.
 
-CI runs both checks. It also fails a pull request that changes `Sprog/*.cs` but
-nothing in `proofs/`. The `no-proof-change` label turns that off for changes that
-don't affect behavior, such as comments. Ask the user before using it.
-
-If a function can't be modelled usefully (for example, it only wraps unsafe
-memory access), add it and the reason to "Not modelled" in `proofs/README.md`,
-and tell the user. If you can't run F* or can't finish a proof, say so. Never
-use `admit` or `assume`, and never weaken a specification to make it pass.
+If a function can't be modelled usefully (for example, it only passes a value
+through), give the reason as `"notModelled"` in `sync.json`, and tell the user. If
+you can't run F* or can't finish a proof, say so. Never use `admit` or `assume`,
+and never weaken a specification to make it pass.
 
 If a proof fails because the C# is wrong, that is a bug in the library. Report
 it with an input that shows it.
