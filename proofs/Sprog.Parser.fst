@@ -117,6 +117,15 @@ let match_until (p: predicate) (b: buffer)
     longest_match_unique (not_ p) b (length b) n (match_while (not_ p) b);
     n
 
+/// MatchWhile(SearchValues<char>), where [p] is membership of the set.
+/// MemoryExtensions.IndexOfAnyExcept is IndexOfAny for the opposite set.
+let match_while_in (p: predicate) (b: buffer)
+  : Pure nat (requires True) (ensures fun n -> n == match_while p b)
+  = let i = index_of (not_ p) b 0 in
+    let n: nat = if i < 0 then length b else i in
+    longest_match_unique p b (length b) n (match_while p b);
+    n
+
 (*** Take *)
 
 /// Take(out char)
@@ -147,6 +156,13 @@ let take_while (p: predicate) (b: buffer)
       b `equal` append m rest /\
       is_longest_match p b (length b) (length m))
   = let i = match_while p b in
+    (slice b 0 i, slice b i (length b))
+
+/// Take(SearchValues<char>, ...), returning a span or a string: the same as
+/// Take(p), where [p] is membership of the set
+let take_while_in (p: predicate) (b: buffer)
+  : Pure (buffer & buffer) (requires True) (ensures fun r -> r == take_while p b)
+  = let i = match_while_in p b in
     (slice b 0 i, slice b i (length b))
 
 /// TakeUntil, for a character or a set of them, returning a span or a string: the
@@ -246,6 +262,45 @@ let skip_while (p: predicate) (b: buffer)
       rest == snd (take_while p b) /\
       (length rest > 0 ==> not (p (index rest 0))))
   = slice b (match_while p b) (length b)
+
+/// If the first character is skipped, the rest is skipped as if it came first
+let skip_while_step (p: predicate) (b: buffer)
+  : Lemma (requires length b > 0 /\ p (index b 0))
+          (ensures skip_while p b == skip_while p (slice b 1 (length b)))
+  = let t = slice b 1 (length b) in
+    let n = match_while p t in
+    assert (forall (j: nat). 0 < j /\ j < length b ==> index b j == index t (j - 1));
+    longest_match_unique p b (length b) (n + 1) (match_while p b);
+    lemma_eq_intro (slice t n (length t)) (slice b (n + 1) (length b))
+
+/// Skip(SearchValues<char>), where [p] is membership of the set
+let skip_while_in (p: predicate) (b: buffer)
+  : Pure buffer (requires True) (ensures fun rest -> rest == skip_while p b)
+  = slice b (match_while_in p b) (length b)
+
+/// char.IsWhiteSpace. Tests/TestModel.cs compares this for every char.
+let is_white_space : predicate = fun c ->
+  let open FStar.UInt16 in
+  (gte c 0x09us && lte c 0x0Dus) || c = 0x20us || c = 0x85us || c = 0xA0us ||
+  c = 0x1680us || (gte c 0x2000us && lte c 0x200Aus) || c = 0x2028us ||
+  c = 0x2029us || c = 0x202Fus || c = 0x205Fus || c = 0x3000us
+
+/// SkipWhiteSpace(). MemoryExtensions.TrimStart, as documented: removes leading
+/// characters for as long as they are whitespace.
+let rec skip_white_space (b: buffer)
+  : Pure buffer (requires True)
+    (ensures fun rest -> rest == skip_while is_white_space b)
+    (decreases length b)
+  = if length b > 0 && is_white_space (index b 0) then begin
+      let rest = skip_white_space (slice b 1 (length b)) in
+      skip_while_step is_white_space b;
+      rest
+    end
+    else begin
+      longest_match_unique is_white_space b (length b) 0 (match_while is_white_space b);
+      lemma_eq_intro b (slice b 0 (length b));
+      b
+    end
 
 /// Skipping twice is the same as skipping once
 let skip_while_idempotent (p: predicate) (b: buffer)

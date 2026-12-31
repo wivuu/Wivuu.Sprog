@@ -185,8 +185,29 @@ public class TestModel
         Assert.Equal(FromModel(sprog_Parser_skip_until_any(isInSet, model)), parser.SkipUntil(values).ToString());
     }
 
+    static void CompareWhile(string input, string set)
+    {
+        var parser   = new Parser(input);
+        var model    = ToModel(input);
+        var values   = SearchValues.Create(set);
+        var isInSet  = ToModel(set.Contains);
+        var expected = FromModel(sprog_Parser_take_while_in(isInSet, model));
+
+        var rest = parser.Take(values, out string match);
+        Assert.Equal(expected, (match, rest.ToString()));
+        rest = parser.Take(values, out ReadOnlySpan<char> span);
+        Assert.Equal(expected, (span.ToString(), rest.ToString()));
+
+        Assert.Equal(FromModel(sprog_Parser_skip_while_in(isInSet, model)), parser.Skip(values).ToString());
+    }
+
+    static void CompareWhiteSpace(string input) =>
+        Assert.Equal(
+            FromModel(sprog_Parser_skip_white_space(ToModel(input))),
+            new Parser(input).SkipWhiteSpace().ToString());
+
     [Fact]
-    public void TestUntil()
+    public void TestSets()
     {
         string[] sets = [.. Predicates.Select(p => string.Concat(Alphabet.Where(c => p(c))))];
 
@@ -196,7 +217,12 @@ public class TestModel
                 CompareUntil(input, c);
 
             foreach (var set in sets)
+            {
                 CompareUntil(input, set);
+                CompareWhile(input, set);
+            }
+
+            CompareWhiteSpace(input);
         }
     }
 
@@ -204,7 +230,7 @@ public class TestModel
     /// The search is vectorized, so it treats long inputs differently
     /// </summary>
     [Fact]
-    public void TestUntilLongInput()
+    public void TestSetsLongInput()
     {
         for (var length = 0; length <= 70; ++length)
         for (var position = 0; position <= length; ++position)
@@ -215,6 +241,22 @@ public class TestModel
             CompareUntil(input, 'b');
             CompareUntil(input, "b\n");
             CompareUntil(input, "\n\u3042");   // Not found, and not ASCII
+
+            CompareWhile(input, "a");
+            CompareWhile(input, "a\u3042");
+            CompareWhile(input, "ab");         // All of it
+
+            CompareWhiteSpace(input.Replace('a', ' '));
+        }
+    }
+
+    [Fact]
+    public void TestWhiteSpace()
+    {
+        for (int c = char.MinValue; c <= char.MaxValue; ++c)
+        {
+            Assert.Equal(sprog_Parser_is_white_space((ushort)c), char.IsWhiteSpace((char)c));
+            CompareWhiteSpace($"{(char)c} {(char)c}a ");
         }
     }
 

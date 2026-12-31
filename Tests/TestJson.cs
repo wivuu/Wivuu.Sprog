@@ -66,37 +66,29 @@ public class JsonLiteral(object? value) : JsonValue
 
 public static class JsonParser
 {
-    static readonly SearchValues<char> IsDigitOrExponent = SearchValues.Create("0123456789.eE+-");
+    static readonly SearchValues<char> NumberCharacters = SearchValues.Create("0123456789.eE+-");
     public static Parser ParseNumber(this Parser input, out double decimalValue) =>
-        input.Take(IsDigitOrExponent.Contains, out string decimalString)
-                .Assert(double.TryParse(decimalString, out var value), "Malformed JSON")
+        input.Take(NumberCharacters, out ReadOnlySpan<char> number)
+                .Assert(double.TryParse(number, out var value), "Malformed JSON")
                 .Let(decimalValue = value);
+
+    static readonly SearchValues<char> QuoteOrEscape = SearchValues.Create("\"\\");
 
     public static Parser ParseString(this Parser input, out string stringValue)
     {
-        var escaped = false;
-        bool StringSequence(char c)
-        {
-            if (c == '\\' && !escaped)
-                escaped = true;
-            else if (c == '"')
-            {
-                if (escaped)
-                {
-                    escaped = false;
-                    return true;
-                }
-                else
-                    return false;
-            }
-
-            return true;
-        }
-
-        return input
+        var start = input
             .Skip('"', out var hasOpenQuote)
-            .Assert(hasOpenQuote, "Open quote missing")
-            .Take(StringSequence, out stringValue)
+            .Assert(hasOpenQuote, "Open quote missing");
+
+        var rest = start.SkipUntil(QuoteOrEscape);
+
+        // The character after a backslash never ends the string
+        while (rest.StartsWith('\\'))
+            rest = rest.SkipOne().SkipOne().SkipUntil(QuoteOrEscape);
+
+        stringValue = start.Buffer[..^rest.Length].ToString();
+
+        return rest
             .Skip('"', out var hasCloseQuote)
             .Assert(hasCloseQuote, "Found EOF instead of end quote");
     }
@@ -104,22 +96,22 @@ public static class JsonParser
     public static Parser ParseObject(this Parser input, out JsonValue obj)
     {
         static (bool success, (string, JsonValue?) value) TakeProperty(ref Parser rest) =>
-            rest.Skip(IsWhiteSpace)
+            rest.SkipWhiteSpace()
                 .SkipOne(',')
-                .Skip(IsWhiteSpace)
+                .SkipWhiteSpace()
                 .Rest(out rest)
                 .Peek(out var quote)
                 .Return(quote == '"'
                     ? rest.ParseString(out var propertyName)
                             .Assert(propertyName.Length > 0, "Object property name not valid")
-                            .Skip(IsWhiteSpace)
+                            .SkipWhiteSpace()
                             .Skip(':', out var hasColon)
                             .Assert(hasColon, "Expected ':'")
-                            .Skip(IsWhiteSpace)
+                            .SkipWhiteSpace()
                             // Parse property value
                             .ParseJson(out var propertyValue)
                             // Skip to either close object or comma
-                            .Skip(IsWhiteSpace)
+                            .SkipWhiteSpace()
                             .Rest(out rest)
                             .Skip(',', out var isNextObj)
                             .Skip('}', out var isEndObj)
@@ -129,7 +121,7 @@ public static class JsonParser
                 );
 
         return input.TakeMany(TakeProperty, out var items)
-                    .Skip(IsWhiteSpace)
+                    .SkipWhiteSpace()
                     .Skip('}', out var hasEndObj)
                     .Assert(hasEndObj, "Expected '}'")
                     .Let(obj = new JsonObject(items));
@@ -138,9 +130,9 @@ public static class JsonParser
     public static Parser ParseArray(this Parser input, out JsonValue array)
     {
         static (bool success, JsonValue? value) TakeItem(ref Parser rest) =>
-            rest.Skip(IsWhiteSpace)
+            rest.SkipWhiteSpace()
                 .SkipOne(',')
-                .Skip(IsWhiteSpace)
+                .SkipWhiteSpace()
                 .Rest(out rest)
                 .Skip(']', out var isEnded)
                 .Return(!isEnded
@@ -190,7 +182,7 @@ public static class JsonParser
         try
         {
             new Parser(json)
-                .Skip(IsWhiteSpace)
+                .SkipWhiteSpace()
                 .ParseJson(out var n);
 
             document = new (root: n);
@@ -266,6 +258,31 @@ public class TestJson
         JsonDocument doc;
         foreach (var good in GoodJson)
             Assert.True(JsonParser.TryParse(good, out doc));
+    }
+
+    [Theory]
+    [InlineData("""{ "a": "x\ny", "b": 1 }""", """x\ny""")]
+    [InlineData("""{ "a": "say \"hi\".", "b": 1 }""", """say \"hi\".""")]
+    [InlineData("""{ "a": "C:\\", "b": 1 }""", """C:\\""")]
+    public void TestEscapes(string json, string expected)
+    {
+        Assert.True(JsonParser.TryParse(json, out var doc));
+
+        var properties = Assert.IsType<JsonObject>(doc.Root).Properties;
+        Assert.Equal(["a", "b"], properties.Select(p => p.Item1));
+
+        // Escapes are left as they are
+        Assert.Equal(expected, Assert.IsType<JsonLiteral>(properties[0].Item2).Value);
+    }
+
+    [Theory]
+    [InlineData("""{ "a": "x""")]
+    [InlineData("""{ "a": "x\""")]
+    [InlineData("""{ "a": "x\" }""")]
+    public void TestUnterminatedString(string json)
+    {
+        Assert.False(JsonParser.TryParse(json, out var doc));
+        Assert.Equal("Found EOF instead of end quote", doc.Error?.Expected);
     }
 
     [Fact]

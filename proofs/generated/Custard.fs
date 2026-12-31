@@ -90,27 +90,17 @@ let rec sprog_Words_concat (ws : list<list<uint16>>) : list<uint16> =
    | [] -> (fStar_Seq_Base_empty ())
    | (w :: rest) -> (fStar_Seq_Base_append w (sprog_Words_concat rest)))
 
-let sprog_Concat_copy_to (source : list<uint16>) (destination : list<uint16>) : list<uint16> =
-  (fStar_Seq_Base_append source (fStar_Seq_Base_slice destination (fStar_Seq_Base_length source) (fStar_Seq_Base_length destination)))
+let sprog_Concat_string_concat (l : list<uint16>) (s2 : list<uint16>) : list<uint16> =
+  (fStar_Seq_Base_append l s2)
 
-let sprog_Parser_nul : uint16 =
-  (0us)
-
-let rec fStar_Seq_Base_upd' (s : list<'a>) (n : bigint) (v : 'a) : list<'a> =
-  (if (n = (0I)) then (fStar_Seq_Base__cons v (fStar_Seq_Base_tl s)) else (fStar_Seq_Base__cons (fStar_Seq_Base_hd s) (fStar_Seq_Base_upd' (fStar_Seq_Base_tl s) (Prims.op_Minus n (1I)) v)))
-
-let fStar_Seq_Base_upd (s : list<'a>) (n : bigint) (v : 'a) : list<'a> =
-  (fStar_Seq_Base_upd' s n v)
+let sprog_Concat_span_of (value : uint16) : list<uint16> =
+  (fStar_Seq_Base_create (1I) value)
 
 let sprog_Concat_concat_span_char (input : list<uint16>) (value : uint16) : list<uint16> =
-  (let destination = (fStar_Seq_Base_create (Prims.op_Plus (fStar_Seq_Base_length input) (1I)) sprog_Parser_nul) in
-   let destination1 = (sprog_Concat_copy_to input destination) in
-   (fStar_Seq_Base_upd destination1 (Prims.op_Minus (fStar_Seq_Base_length destination1) (1I)) value))
+  (sprog_Concat_string_concat input (sprog_Concat_span_of value))
 
-let sprog_Concat_concat_char_span (input : uint16) (value : list<uint16>) : list<uint16> =
-  (let destination = (fStar_Seq_Base_create (Prims.op_Plus (fStar_Seq_Base_length value) (1I)) sprog_Parser_nul) in
-   let destination1 = (fStar_Seq_Base_upd destination (0I) input) in
-   (fStar_Seq_Base_append (fStar_Seq_Base_slice destination1 (0I) (1I)) (sprog_Concat_copy_to value (fStar_Seq_Base_slice destination1 (1I) (fStar_Seq_Base_length destination1)))))
+let sprog_Concat_concat_char_span (input : uint16) (s2 : list<uint16>) : list<uint16> =
+  (sprog_Concat_string_concat (sprog_Concat_span_of input) s2)
 
 let sprog_Position_newline : uint16 =
   (10us)
@@ -154,6 +144,9 @@ let rec sprog_Position_calculate_loop (t : list<uint16>) (remaining : bigint) (p
 let sprog_Position_calculate_line_and_col (t : list<uint16>) (remaining : bigint) : (bigint * bigint) =
   (sprog_Position_calculate_loop t remaining t (1I))
 
+let sprog_Parser_nul : uint16 =
+  (0us)
+
 let sprog_Parser_or_ (p : (uint16 -> bool)) (q : (uint16 -> bool)) (c : uint16) : bool =
   ((p c) || (q c))
 
@@ -180,11 +173,19 @@ let sprog_Parser_match_until (p : (uint16 -> bool)) (b : list<uint16>) : bigint 
   (let i = (sprog_Parser_index_of p b (0I)) in
    (if (Prims.op_Less i (0I)) then (fStar_Seq_Base_length b) else i))
 
+let sprog_Parser_match_while_in (p : (uint16 -> bool)) (b : list<uint16>) : bigint =
+  (let i = (sprog_Parser_index_of (sprog_Parser_not_ p) b (0I)) in
+   (if (Prims.op_Less i (0I)) then (fStar_Seq_Base_length b) else i))
+
 let sprog_Parser_take_one (b : list<uint16>) : (uint16 * list<uint16>) =
   (if (Prims.op_Greater (fStar_Seq_Base_length b) (0I)) then ((fStar_Seq_Base_index b (0I)), (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b))) else (sprog_Parser_nul, b))
 
 let sprog_Parser_take_if (p : (uint16 -> bool)) (b : list<uint16>) : (uint16 * list<uint16>) =
   (if ((Prims.op_Greater (fStar_Seq_Base_length b) (0I)) && (p (fStar_Seq_Base_index b (0I)))) then ((fStar_Seq_Base_index b (0I)), (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b))) else (sprog_Parser_nul, b))
+
+let sprog_Parser_take_while_in (p : (uint16 -> bool)) (b : list<uint16>) : (list<uint16> * list<uint16>) =
+  (let i = (sprog_Parser_match_while_in p b) in
+   ((fStar_Seq_Base_slice b (0I) i), (fStar_Seq_Base_slice b i (fStar_Seq_Base_length b))))
 
 let sprog_Parser_take_until (p : (uint16 -> bool)) (b : list<uint16>) : (list<uint16> * list<uint16>) =
   (let i = (sprog_Parser_match_until p b) in
@@ -222,6 +223,15 @@ let sprog_Parser_starts_with_if (p : (uint16 -> bool)) (b : list<uint16>) : bool
 
 let sprog_Parser_skip_one_if (p : (uint16 -> bool)) (b : list<uint16>) : list<uint16> =
   (if ((Prims.op_Greater (fStar_Seq_Base_length b) (0I)) && (p (fStar_Seq_Base_index b (0I)))) then (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b)) else b)
+
+let sprog_Parser_skip_while_in (p : (uint16 -> bool)) (b : list<uint16>) : list<uint16> =
+  (fStar_Seq_Base_slice b (sprog_Parser_match_while_in p b) (fStar_Seq_Base_length b))
+
+let sprog_Parser_is_white_space (c : uint16) : bool =
+  ((((((((((((c >= (0x9us)) && (c <= (0xdus))) || (c = (0x20us))) || (c = (0x85us))) || (c = (0xa0us))) || (c = (0x1680us))) || ((c >= (0x2000us)) && (c <= (0x200aus)))) || (c = (0x2028us))) || (c = (0x2029us))) || (c = (0x202fus))) || (c = (0x205fus))) || (c = (0x3000us)))
+
+let rec sprog_Parser_skip_white_space (b : list<uint16>) : list<uint16> =
+  (if ((Prims.op_Greater (fStar_Seq_Base_length b) (0I)) && (sprog_Parser_is_white_space (fStar_Seq_Base_index b (0I)))) then (sprog_Parser_skip_white_space (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b))) else b)
 
 let sprog_Parser_skip_until (c : uint16) (b : list<uint16>) : list<uint16> =
   (fStar_Seq_Base_slice b (sprog_Parser_match_until (sprog_Parser_equal_to c) b) (fStar_Seq_Base_length b))
