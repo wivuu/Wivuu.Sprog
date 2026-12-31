@@ -56,7 +56,7 @@ public class ParserError
         if (LineAndColumn.HasValue)
         {
             var (line, col) = LineAndColumn.Value;
-            return $"({line}, {col}) {Expected}'";
+            return $"({line}, {col}) {Expected}";
         }
         else
             return Expected;
