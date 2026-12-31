@@ -35,10 +35,12 @@ includes Z3. Unpack it outside this repository and set `FSTAR_EXE` to its
 5. **Check the proof can fail.** Break the model in a scratch copy (an off-by-one,
    `<` for `<=`) and confirm that verification rejects it. If it still passes, the
    specification is too weak.
-6. **Compare the model with the real C#.** The model is written by hand and
-   nothing ties it to the code, so run the C# on small inputs, including empty
-   input and both ends of the buffer, and compare with what the model says. Add
-   this to `Tests/TestOperations.cs`, which covers every short input.
+6. **Compare the model with the real C#.** Run `./proofs/generate.sh` to turn the
+   model into F# in `proofs/generated/`, then call both from
+   `Tests/TestModel.cs`, which covers every short input and every predicate on a
+   small alphabet. If they differ, one of them is wrong: find out which before
+   changing either. A new module must be added to the list in `generate.sh`. If it
+   can't be extracted, prove it equal to a definition that can.
 7. **Update `proofs/sync.json`**: list the definitions that model the function, and
    run `dotnet test` to get the hashes. Compare the C# and the model line by line
    before entering them: that comparison is what the hashes stand for.

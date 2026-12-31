@@ -12,10 +12,13 @@ the same change:
 2. Update the function's model and proof in `proofs/`, or add them. A change to
    the C# with no matching change to its model leaves the proof describing code
    that no longer exists.
-3. Update the function's entry in `proofs/sync.json`, or add one. It holds a hash
+3. Run `./proofs/generate.sh` to regenerate the runnable model in
+   `proofs/generated/`, and compare the function with it in `Tests/TestModel.cs`.
+   Never edit the generated code by hand.
+4. Update the function's entry in `proofs/sync.json`, or add one. It holds a hash
    of the C# and of its F* model, and `dotnet test` fails if either has changed.
    The failure message gives the new hash.
-4. Run both checks. The work is not finished until both pass, and CI requires
+5. Run both checks. The work is not finished until both pass, and CI requires
    both:
 
    ```bash

@@ -33,3 +33,11 @@ jobs:
         echo "FSTAR_EXE=$RUNNER_TEMP/fstar/bin/fstar.exe" >> "$GITHUB_ENV"
     - name: Verify
       run: ./proofs/verify.sh
+    - name: Check that the generated model is up to date
+      run: |
+        ./proofs/generate.sh
+        if [ -n "$(git status --porcelain proofs/generated)" ]; then
+          echo "::error::proofs/generated is out of date. Run proofs/generate.sh and commit the result."
+          git diff proofs/generated
+          exit 1
+        fi

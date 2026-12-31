@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Sprog\Sprog.csproj" />
+    <ProjectReference Include="..\proofs\generated\Custard.fsproj" />
   </ItemGroup>
 
 </Project>
