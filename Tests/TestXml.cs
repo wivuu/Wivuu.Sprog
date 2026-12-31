@@ -39,12 +39,12 @@ public class Node : Item
 public static class XmlParser
 {
     static Parser ParseIdentifier(this Parser input, out string identifier) =>
-        input.Skip(IsWhiteSpace)
+        input.SkipWhiteSpace()
              .Take(IsLetter, out char first)
              .Take(IsLetterOrDigit, out ReadOnlySpan<char> rest)
              .Assert(first != default, "\"\" is an invalid identifier")
              .Let(identifier = first.Concat(rest))
-             .Skip(IsWhiteSpace);
+             .SkipWhiteSpace();
 
     static Parser ParseTag(this Parser input, out string name, out bool selfClosing) =>
         input.SkipOne('<')
@@ -52,14 +52,14 @@ public static class XmlParser
              .Peek(out var nextC)
              .Let(selfClosing = nextC == '/')
              .SkipOne('>')
-             .Skip(IsWhiteSpace);
+             .SkipWhiteSpace();
 
     static Parser ParseEndTag(this Parser input, string name) =>
         input.Skip("</")
              .ParseIdentifier(out var endName)
              .Assert(endName == name ? null : $"Expected end tag </{name}>")
              .SkipOne('>')
-             .Skip(IsWhiteSpace);
+             .SkipWhiteSpace();
 
     static Parser ParseItems(this Parser input, out List<Item> items)
     {
@@ -78,7 +78,7 @@ public static class XmlParser
             }
             else
             {
-                i    = i.Take(static c => c != '<', out string content);
+                i    = i.TakeUntil('<', out string content);
                 next = new Content { Text = content };
                 return true;
             }
@@ -104,7 +104,7 @@ public static class XmlParser
         try
         {
             new Parser(xml)
-                .Skip(IsWhiteSpace)
+                .SkipWhiteSpace()
                 .ParseNode(out var n);
 
             document = new() { Root = n };

@@ -26,6 +26,18 @@ public partial struct Parser
         return i;
     }
 
+    /// <summary>
+    /// Iterate through input until a character is not in the set
+    /// </summary>
+    /// <param name="values">Characters to match</param>
+    /// <returns>Index match end</returns>
+    int MatchWhile(SearchValues<char> values)
+    {
+        var i = Buffer.IndexOfAnyExcept(values);
+
+        return i < 0 ? Buffer.Length : i;
+    }
+
     #endregion
 
     #region MatchUntil
@@ -122,6 +134,36 @@ public partial struct Parser
     public Parser Take(Predicate predicate, out string match)
     {
         var i = MatchWhile(predicate);
+        match = Buffer[..i].ToString();
+
+        return Buffer[i..];
+    }
+
+    /// <summary>
+    /// Take multiple characters, while they are in a set. Faster than the equivalent
+    /// <c>Take(predicate)</c>
+    /// </summary>
+    /// <param name="values">Characters to take. Create this once, and reuse it</param>
+    /// <param name="match">Matching characters</param>
+    /// <returns>Remainder of input</returns>
+    public Parser Take(SearchValues<char> values, out ReadOnlySpan<char> match)
+    {
+        var i = MatchWhile(values);
+        match = Buffer[..i];
+
+        return Buffer[i..];
+    }
+
+    /// <summary>
+    /// Take multiple characters, while they are in a set. Faster than the equivalent
+    /// <c>Take(predicate)</c>
+    /// </summary>
+    /// <param name="values">Characters to take. Create this once, and reuse it</param>
+    /// <param name="match">Matching characters</param>
+    /// <returns>Remainder of input</returns>
+    public Parser Take(SearchValues<char> values, out string match)
+    {
+        var i = MatchWhile(values);
         match = Buffer[..i].ToString();
 
         return Buffer[i..];
@@ -334,6 +376,23 @@ public partial struct Parser
     /// <returns>Remainder of input</returns>
     public Parser Skip(Predicate predicate) =>
         Buffer[MatchWhile(predicate)..];
+
+    /// <summary>
+    /// Skip while characters are in a set. Faster than the equivalent
+    /// <c>Skip(predicate)</c>
+    /// </summary>
+    /// <param name="values">Characters to skip. Create this once, and reuse it</param>
+    /// <returns>Remainder of input</returns>
+    public Parser Skip(SearchValues<char> values) =>
+        Buffer[MatchWhile(values)..];
+
+    /// <summary>
+    /// Skip all leading whitespace. Faster than the equivalent
+    /// <c>Skip(char.IsWhiteSpace)</c>
+    /// </summary>
+    /// <returns>Remainder of input</returns>
+    public Parser SkipWhiteSpace() =>
+        Buffer.TrimStart();
 
     /// <summary>
     /// Skip the input value, if the input starts with it

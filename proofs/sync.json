@@ -1,19 +1,21 @@
 {
   "SpanExtensions.Concat(this ReadOnlySpan<char>, char)": {
-    "csharp": "cc0bcfd48430d917",
+    "csharp": "9dc384bef0091c83",
     "model": [
-      "Sprog.Concat.copy_to",
+      "Sprog.Concat.string_concat",
+      "Sprog.Concat.span_of",
       "Sprog.Concat.concat_span_char"
     ],
-    "fstar": "0feb1bd58b24bfeb"
+    "fstar": "99af89cae5a85e4a"
   },
   "SpanExtensions.Concat(this char, ReadOnlySpan<char>)": {
-    "csharp": "155806aad4cceb26",
+    "csharp": "e599cfb1f2b50b00",
     "model": [
-      "Sprog.Concat.copy_to",
+      "Sprog.Concat.string_concat",
+      "Sprog.Concat.span_of",
       "Sprog.Concat.concat_char_span"
     ],
-    "fstar": "8dbd0a1560823298"
+    "fstar": "8657bd90e5df0e33"
   },
   "SpanExtensions.Concat(this ReadOnlySpan<char>, ReadOnlySpan<char>)": {
     "csharp": "f775f685f25748d1",
@@ -32,6 +34,14 @@
       "Sprog.Overflow.match_while_loop32"
     ],
     "fstar": "738f5f1a55f62cfb"
+  },
+  "Parser.MatchWhile(SearchValues<char>)": {
+    "csharp": "be4b4ec66237babf",
+    "model": [
+      "Sprog.Parser.index_of",
+      "Sprog.Parser.match_while_in"
+    ],
+    "fstar": "4a0c223bfd72915c"
   },
   "Parser.MatchUntil(char)": {
     "csharp": "424b35097ecbb870",
@@ -77,6 +87,20 @@
       "Sprog.Parser.take_while"
     ],
     "fstar": "d85563940072ea6b"
+  },
+  "Parser.Take(SearchValues<char>, out ReadOnlySpan<char>)": {
+    "csharp": "c0292edd873a11b6",
+    "model": [
+      "Sprog.Parser.take_while_in"
+    ],
+    "fstar": "35a1417a9482bf88"
+  },
+  "Parser.Take(SearchValues<char>, out string)": {
+    "csharp": "bcd81f9c1325f6cf",
+    "model": [
+      "Sprog.Parser.take_while_in"
+    ],
+    "fstar": "35a1417a9482bf88"
   },
   "Parser.TakeUntil(char, out ReadOnlySpan<char>)": {
     "csharp": "db69677b9fa70e20",
@@ -175,6 +199,21 @@
       "Sprog.Parser.skip_while"
     ],
     "fstar": "d1f5aa4d543ab5dc"
+  },
+  "Parser.Skip(SearchValues<char>)": {
+    "csharp": "626ff2e36e5e84b7",
+    "model": [
+      "Sprog.Parser.skip_while_in"
+    ],
+    "fstar": "ea957a75edacb8f8"
+  },
+  "Parser.SkipWhiteSpace()": {
+    "csharp": "9129c7bf922bbc95",
+    "model": [
+      "Sprog.Parser.is_white_space",
+      "Sprog.Parser.skip_white_space"
+    ],
+    "fstar": "b5cda221280014b3"
   },
   "Parser.Skip(ReadOnlySpan<char>)": {
     "csharp": "509a3fe0b910f288",

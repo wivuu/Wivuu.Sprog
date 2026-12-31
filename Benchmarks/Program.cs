@@ -29,10 +29,10 @@ namespace benchmarks
         {
             static Parser TakeIdentifier(string input, out string _id) =>
                 new Parser(input)
-                    .Skip(IsWhiteSpace)
+                    .SkipWhiteSpace()
                     .Take(IsLetter, out char first)
                     .Take(IsLetterOrDigit, out ReadOnlySpan<char> rest)
-                    .Skip(IsWhiteSpace)
+                    .SkipWhiteSpace()
                     .Let(_id = first.Concat(rest));
 
             TakeIdentifier(" abc123  ", out var id);

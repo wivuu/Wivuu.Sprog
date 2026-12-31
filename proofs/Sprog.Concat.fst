@@ -1,31 +1,24 @@
 /// Model of the Concat extensions in Sprog/SpanExtensions.cs.
-///
-/// This covers which characters end up where. It says nothing about the unsafe
-/// pointers that the C# uses to reach the source span.
 module Sprog.Concat
 
 open FStar.Seq
 open Sprog.Parser
 
-/// source.CopyTo(destination), which throws if the destination is too short
-let copy_to (source: buffer) (destination: buffer{length source <= length destination})
-  : r: buffer{length r == length destination}
-  = append source (slice destination (length source) (length destination))
+/// string.Concat(ReadOnlySpan<char>, ReadOnlySpan<char>), as documented
+let string_concat (l r: buffer) : buffer = append l r
 
-/// Concat(ReadOnlySpan<char>, char). string.Create passes a zeroed destination.
+/// new ReadOnlySpan<char>(in value)
+let span_of (value: char) : buffer = create 1 value
+
+/// Concat(ReadOnlySpan<char>, char)
 let concat_span_char (input: buffer) (value: char)
   : Pure buffer (requires True) (ensures fun r -> r `equal` snoc input value)
-  = let destination = create (length input + 1) nul in
-    let destination = copy_to input destination in
-    upd destination (length destination - 1) value
+  = string_concat input (span_of value)
 
 /// Concat(char, ReadOnlySpan<char>)
 let concat_char_span (input: char) (value: buffer)
   : Pure buffer (requires True) (ensures fun r -> r `equal` cons input value)
-  = let destination = create (length value + 1) nul in
-    let destination = upd destination 0 input in
-    append (slice destination 0 1)
-           (copy_to value (slice destination 1 (length destination)))
+  = string_concat (span_of input) value
 
 /// Take(out char) undoes Concat(char, span)
 let take_concat (c: char) (b: buffer)

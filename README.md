@@ -12,10 +12,10 @@ Parsing a simple identifier
 ```C#
 Parser TakeIdentifier(string input, out string _id) =>
     new Parser(input)
-        .Skip(IsWhiteSpace)
+        .SkipWhiteSpace()
         .Take(IsLetter, out char first)
         .Take(IsLetterOrDigit, out string rest)
-        .Skip(IsWhiteSpace)
+        .SkipWhiteSpace()
         .Let(_id = Concat(first, rest));
 
 TakeIdentifier(" abc123  ", out var id);
@@ -36,46 +36,46 @@ target framework, and Sprog 0.6.0 is the last release with a `netwasm0.1` build,
 that still target it.
 
 ## Performance
-Preliminary results are promising, with performance over 40x faster than [Sprache](https://github.com/sprache/Sprache/) in a naive XML parsing benchmark, using far less memory and GC usage thanks to `Sprog`s reliance on the stack rather than heap allocation.
+Preliminary results are promising, with performance about 60x faster than [Sprache](https://github.com/sprache/Sprache/) in a naive XML parsing benchmark, using far less memory and GC usage thanks to `Sprog`s reliance on the stack rather than heap allocation.
 
 ```
-BenchmarkDotNet v0.15.8, macOS 27.0.1 (26A434) [Darwin 27.0.0]
+BenchmarkDotNet v0.15.8, macOS 27.2.1 (26B131) [Darwin 27.2.0]
 Apple M2 Pro, 1 CPU, 10 logical and 10 physical cores
-.NET SDK 10.0.401
-  [Host]     : .NET 10.0.12 (10.0.12, 10.0.1226.42308), Arm64 RyuJIT armv8.0-a
-  DefaultJob : .NET 10.0.12 (10.0.12, 10.0.1226.42308), Arm64 RyuJIT armv8.0-a
+.NET SDK 11.0.101
+  [Host]     : .NET 10.0.14 (10.0.14, 10.0.1426.52326), Arm64 RyuJIT armv8.0-a
+  DefaultJob : .NET 10.0.14 (10.0.14, 10.0.1426.52326), Arm64 RyuJIT armv8.0-a
 ```
 
 ### Identifier
 
 | Method               | Mean      | Error    | StdDev   | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
 |--------------------- |----------:|---------:|---------:|------:|--------:|-------:|-------:|----------:|------------:|
-| SprogSimple          |  36.40 ns | 0.202 ns | 0.179 ns |  1.00 |    0.01 | 0.0048 |      - |      40 B |        1.00 |
-| RegexSimple          | 105.13 ns | 2.071 ns | 2.127 ns |  2.89 |    0.06 | 0.0507 |      - |     424 B |       10.60 |
-| RegexSourceGenerator |  94.77 ns | 1.580 ns | 1.478 ns |  2.60 |    0.04 | 0.0507 |      - |     424 B |       10.60 |
-| SpracheSimple        | 764.57 ns | 3.255 ns | 2.541 ns | 21.00 |    0.12 | 0.6647 | 0.0029 |    5560 B |      139.00 |
+| SprogSimple          |  26.69 ns | 0.388 ns | 0.344 ns |  1.00 |    0.02 | 0.0048 |      - |      40 B |        1.00 |
+| RegexSimple          | 107.06 ns | 2.166 ns | 2.026 ns |  4.01 |    0.09 | 0.0507 |      - |     424 B |       10.60 |
+| RegexSourceGenerator | 104.63 ns | 1.774 ns | 1.481 ns |  3.92 |    0.07 | 0.0505 |      - |     424 B |       10.60 |
+| SpracheSimple        | 764.03 ns | 5.433 ns | 4.537 ns | 28.63 |    0.39 | 0.6647 | 0.0029 |    5560 B |      139.00 |
 
 
 ### XML
 
-| Method     | Mean      | Error     | StdDev    | Ratio | RatioSD | Gen0    | Gen1   | Allocated | Alloc Ratio |
-|----------- |----------:|----------:|----------:|------:|--------:|--------:|-------:|----------:|------------:|
-| SprogXml   |  1.133 μs | 0.0055 μs | 0.0051 μs |  1.00 |    0.01 |  0.2861 | 0.0019 |   2.35 KB |        1.00 |
-| SpracheXml | 47.428 μs | 0.2005 μs | 0.1777 μs | 41.86 |    0.24 | 34.8511 | 1.0986 | 284.82 KB |      121.12 |
+| Method     | Mean        | Error     | StdDev      | Ratio | RatioSD | Gen0    | Gen1   | Allocated | Alloc Ratio |
+|----------- |------------:|----------:|------------:|------:|--------:|--------:|-------:|----------:|------------:|
+| SprogXml   |    785.1 ns |  15.66 ns |    25.29 ns |  1.00 |    0.04 |  0.2871 | 0.0019 |   2.35 KB |        1.00 |
+| SpracheXml | 47,633.4 ns | 856.98 ns | 1,256.15 ns | 60.73 |    2.45 | 34.9731 | 1.0986 | 286.07 KB |      121.65 |
 
 
 ### JSON
 
-| Method         | Mean     | Error     | StdDev    | Ratio | Gen0   | Gen1   | Allocated | Alloc Ratio |
-|--------------- |---------:|----------:|----------:|------:|-------:|-------:|----------:|------------:|
-| SprogJson      | 2.983 μs | 0.0096 μs | 0.0085 μs |  1.00 | 0.6523 | 0.0076 |   5.34 KB |        1.00 |
-| SystemTextJson | 3.349 μs | 0.0102 μs | 0.0096 μs |  1.12 | 0.1793 |      - |   1.49 KB |        0.28 |
-| NewtonsoftJson | 5.642 μs | 0.0294 μs | 0.0260 μs |  1.89 | 1.6556 | 0.0610 |  13.56 KB |        2.54 |
+| Method         | Mean     | Error     | StdDev    | Ratio | RatioSD | Gen0   | Gen1   | Allocated | Alloc Ratio |
+|--------------- |---------:|----------:|----------:|------:|--------:|-------:|-------:|----------:|------------:|
+| SprogJson      | 2.168 μs | 0.0355 μs | 0.0332 μs |  1.00 |    0.02 | 0.4807 | 0.0038 |   3.93 KB |        1.00 |
+| SystemTextJson | 3.283 μs | 0.0492 μs | 0.0460 μs |  1.51 |    0.03 | 0.1793 |      - |   1.49 KB |        0.38 |
+| NewtonsoftJson | 5.558 μs | 0.0674 μs | 0.0630 μs |  2.56 |    0.05 | 1.6556 | 0.0610 |  13.56 KB |        3.45 |
 
 
 ### CSV
 
-Reading 1,000 records of 5 fields with the [example reader](Tests/TestCsv.cs), with and without quoted fields. Measured later than the others, on .NET 10.0.14. [CsvHelper](https://github.com/JoshClose/CsvHelper) and [Sep](https://github.com/nietras/Sep) are dedicated CSV readers that use SIMD, and are 1.2 to 1.6 times faster.
+Reading 1,000 records of 5 fields with the [example reader](Tests/TestCsv.cs), with and without quoted fields. [CsvHelper](https://github.com/JoshClose/CsvHelper) and [Sep](https://github.com/nietras/Sep) are dedicated CSV readers that use SIMD, and are 1.2 to 1.6 times faster.
 
 The reader finds the end of each field with `TakeUntil`, which stops at a character or at any in a `SearchValues<char>`. It searches many characters at once, so prefer it to `Take(predicate)` when you know the characters to stop at.
 
