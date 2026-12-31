@@ -5,7 +5,6 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
-    types: [ opened, reopened, synchronize, labeled, unlabeled ]
 
 permissions:
   contents: read
@@ -34,27 +33,3 @@ jobs:
         echo "FSTAR_EXE=$RUNNER_TEMP/fstar/bin/fstar.exe" >> "$GITHUB_ENV"
     - name: Verify
       run: ./proofs/verify.sh
-
-  # The model is written by hand, so verification alone can't notice that the C#
-  # changed. The label is for changes that don't affect behavior, like comments.
-  updated:
-    name: Proofs updated with code
-
-    if: >-
-      github.event_name == 'pull_request' &&
-      !contains(github.event.pull_request.labels.*.name, 'no-proof-change')
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v5
-      with:
-        fetch-depth: 2 # the PR's merge commit and its parents
-    - name: Check that changes to Sprog/ come with changes to proofs/
-      run: |
-        code=$(git diff --name-only HEAD^1 HEAD -- 'Sprog/*.cs')
-        proofs=$(git diff --name-only HEAD^1 HEAD -- proofs/)
-        if [ -n "$code" ] && [ -z "$proofs" ]; then
-          echo "::error::Sprog/ changed but proofs/ did not. Update the proofs (see AGENTS.md), or add the no-proof-change label if behavior is unchanged."
-          echo "$code"
-          exit 1
-        fi

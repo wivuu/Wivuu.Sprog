@@ -1,0 +1,319 @@
+{
+  "SpanExtensions.Concat(this ReadOnlySpan<char>, char)": {
+    "csharp": "cc0bcfd48430d917",
+    "model": [
+      "Sprog.Concat.copy_to",
+      "Sprog.Concat.concat_span_char"
+    ],
+    "fstar": "0feb1bd58b24bfeb"
+  },
+  "SpanExtensions.Concat(this char, ReadOnlySpan<char>)": {
+    "csharp": "155806aad4cceb26",
+    "model": [
+      "Sprog.Concat.copy_to",
+      "Sprog.Concat.concat_char_span"
+    ],
+    "fstar": "8dbd0a1560823298"
+  },
+  "SpanExtensions.Concat(this ReadOnlySpan<char>, ReadOnlySpan<char>)": {
+    "csharp": "f775f685f25748d1",
+    "notModelled": "only calls string.Concat"
+  },
+  "ParserException.ParserException(string, int)": {
+    "csharp": "6346d41db9d092f6",
+    "notModelled": "only stores its arguments"
+  },
+  "Parser.MatchWhile(Predicate)": {
+    "csharp": "7a7259bad6bd68dc",
+    "model": [
+      "Sprog.Parser.match_while_loop",
+      "Sprog.Parser.match_while",
+      "Sprog.Parser.match_while_stateful",
+      "Sprog.Overflow.match_while_loop32"
+    ],
+    "fstar": "738f5f1a55f62cfb"
+  },
+  "Parser.MatchWhile(Predicate, int)": {
+    "csharp": "1469a17a36013d28",
+    "model": [
+      "Sprog.Parser.match_while_loop",
+      "Sprog.Parser.match_while_take"
+    ],
+    "fstar": "a74c11479bfa7b42"
+  },
+  "Parser.Take(out char)": {
+    "csharp": "2e5c3ca4090a72b5",
+    "model": [
+      "Sprog.Parser.take_one"
+    ],
+    "fstar": "aac7bf57fbd527d6"
+  },
+  "Parser.Take(Predicate, out char)": {
+    "csharp": "599af1c99d7f43c4",
+    "model": [
+      "Sprog.Parser.take_if"
+    ],
+    "fstar": "cced78555497e4fd"
+  },
+  "Parser.Take(Predicate, out ReadOnlySpan<char>)": {
+    "csharp": "04fa508011539400",
+    "model": [
+      "Sprog.Parser.take_while"
+    ],
+    "fstar": "d85563940072ea6b"
+  },
+  "Parser.Take(Predicate, out string)": {
+    "csharp": "7b35dfa50bc8b8b4",
+    "model": [
+      "Sprog.Parser.take_while"
+    ],
+    "fstar": "d85563940072ea6b"
+  },
+  "Parser.TakeMany<T>(TakeManyCondition<T>, out List<T>)": {
+    "csharp": "b763483e0240f5a2",
+    "model": [
+      "Sprog.Parser.take_many"
+    ],
+    "fstar": "20ae83138ce9bb2a"
+  },
+  "Parser.Peek(int, out ReadOnlySpan<char>)": {
+    "csharp": "468980a1a09c08c5",
+    "model": [
+      "Sprog.Parser.peek"
+    ],
+    "fstar": "ede2e69a2136f169"
+  },
+  "Parser.Peek(int, out string?)": {
+    "csharp": "1d5571502ed2676e",
+    "model": [
+      "Sprog.Parser.peek"
+    ],
+    "fstar": "ede2e69a2136f169"
+  },
+  "Parser.Peek(out char)": {
+    "csharp": "49e0316613eea0c8",
+    "model": [
+      "Sprog.Parser.peek_one"
+    ],
+    "fstar": "e31cd5e3aba520a2"
+  },
+  "Parser.SkipOne()": {
+    "csharp": "00f77ef0fda6d334",
+    "model": [
+      "Sprog.Parser.skip_one"
+    ],
+    "fstar": "200577d6586e2d2d"
+  },
+  "Parser.SkipOne(char)": {
+    "csharp": "64eccaee7e7e2b2f",
+    "model": [
+      "Sprog.Parser.skip_one_if"
+    ],
+    "fstar": "9a0c7aa681a33058"
+  },
+  "Parser.SkipOne(Predicate)": {
+    "csharp": "ef01694e50aef854",
+    "model": [
+      "Sprog.Parser.skip_one_if"
+    ],
+    "fstar": "9a0c7aa681a33058"
+  },
+  "Parser.Skip(ReadOnlySpan<char>, out bool)": {
+    "csharp": "267863bff7e89847",
+    "model": [
+      "Sprog.Parser.skip_span_out"
+    ],
+    "fstar": "c52cb2032ea3dd63"
+  },
+  "Parser.Skip(char, out bool)": {
+    "csharp": "19b1956ee19dba99",
+    "model": [
+      "Sprog.Parser.skip_char_out"
+    ],
+    "fstar": "d3c048410eb0c5e5"
+  },
+  "Parser.Skip(Predicate)": {
+    "csharp": "b4e1abcc826f098c",
+    "model": [
+      "Sprog.Parser.skip_while"
+    ],
+    "fstar": "d1f5aa4d543ab5dc"
+  },
+  "Parser.Skip(ReadOnlySpan<char>)": {
+    "csharp": "e2e73c6befab358a",
+    "model": [
+      "Sprog.Parser.skip_span_loop",
+      "Sprog.Parser.skip_span"
+    ],
+    "fstar": "f7fb0f20a5e29693"
+  },
+  "Parser.SkipUntil(char)": {
+    "csharp": "9b7ad173378f8947",
+    "model": [
+      "Sprog.Parser.skip_until"
+    ],
+    "fstar": "741d6aa477c61f2a"
+  },
+  "Parser.SkipIf(Predicate, out Parser)": {
+    "csharp": "a2b18809c1b4c304",
+    "model": [
+      "Sprog.Parser.skip_if"
+    ],
+    "fstar": "030d01294017da61"
+  },
+  "Parser.SkipIf(ReadOnlySpan<char>, out Parser)": {
+    "csharp": "f7332062cbd17e7f",
+    "model": [
+      "Sprog.Parser.skip_if_span"
+    ],
+    "fstar": "5b299350eb5fa023"
+  },
+  "Parser.Let(ReadOnlySpan<char>)": {
+    "csharp": "51c8988af9fecda0",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Let(string)": {
+    "csharp": "1b972fd268671887",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Let(Parser)": {
+    "csharp": "30af3f4b40e204c7",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Let<T>(T)": {
+    "csharp": "abc8d302cc6a5e23",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Declare(out string, string)": {
+    "csharp": "7bb1ab5db28d98e2",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Declare(out char, char)": {
+    "csharp": "b82d46f6511265d2",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Declare<T>(out T, T)": {
+    "csharp": "a02874d3954e984e",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Rest(out Parser)": {
+    "csharp": "2dc3007bd79a8164",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.If(bool)": {
+    "csharp": "2cd2d213215ede7f",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.If(bool, out Parser)": {
+    "csharp": "9c55048ee59e9b71",
+    "notModelled": "only passes a value through"
+  },
+  "Parser.Assert(ReadOnlySpan<char>)": {
+    "csharp": "14c69e315d50e55f",
+    "model": [
+      "Sprog.Parser.assert_message"
+    ],
+    "fstar": "247daf5b1a7b9730"
+  },
+  "Parser.Assert(bool, string)": {
+    "csharp": "d46a8fd628eb0547",
+    "model": [
+      "Sprog.Parser.assert_that"
+    ],
+    "fstar": "3e22b7963dd986c9"
+  },
+  "Parser.Fail(string)": {
+    "csharp": "00d50f1fcdbc1c0c",
+    "model": [
+      "Sprog.Parser.fail"
+    ],
+    "fstar": "4ee6d2770fc6641e"
+  },
+  "Parser.IsEOF()": {
+    "csharp": "b882bb16ccbbda59",
+    "model": [
+      "Sprog.Parser.is_eof"
+    ],
+    "fstar": "58a232aa9678ad90"
+  },
+  "Parser.StartsWith(ReadOnlySpan<char>)": {
+    "csharp": "de6b13a63b0e43e5",
+    "model": [
+      "Sprog.Parser.starts_with_span"
+    ],
+    "fstar": "9472db947d1eb840"
+  },
+  "Parser.StartsWith(char)": {
+    "csharp": "e57b0f96a5de968c",
+    "model": [
+      "Sprog.Parser.starts_with_if"
+    ],
+    "fstar": "fcca0c56a7b8d0e9"
+  },
+  "Parser.StartsWith(Predicate)": {
+    "csharp": "ac011b3503efe592",
+    "model": [
+      "Sprog.Parser.starts_with_if"
+    ],
+    "fstar": "fcca0c56a7b8d0e9"
+  },
+  "Parser.Return<T>(T)": {
+    "csharp": "4a252fc487bb3e7b",
+    "notModelled": "only passes a value through"
+  },
+  "ParserError.ParserError(ParserException, string?)": {
+    "csharp": "a7c8864008cb15de",
+    "notModelled": "only stores its arguments and calls CalculateLineAndCol"
+  },
+  "ParserError.ParserError(int, string)": {
+    "csharp": "51a5d169ac826b73",
+    "notModelled": "only stores its arguments"
+  },
+  "ParserError.CalculateLineAndCol(string)": {
+    "csharp": "4c94194a2de84a83",
+    "model": [
+      "Sprog.Position.calculate_loop",
+      "Sprog.Position.calculate_line_and_col",
+      "Sprog.Overflow.calculate_loop32"
+    ],
+    "fstar": "3529e4627190d9ae"
+  },
+  "ParserError.ToString()": {
+    "csharp": "e25f9dc64414716e",
+    "notModelled": "only formats a message"
+  },
+  "Parser.Length": {
+    "csharp": "4280e90af1341b9d",
+    "notModelled": "only reads the length of the buffer"
+  },
+  "Parser.Parser(string)": {
+    "csharp": "988e66f9175ce83d",
+    "notModelled": "only stores its arguments"
+  },
+  "Parser.implicit Parser(ReadOnlySpan<char>)": {
+    "csharp": "e373792668621f67",
+    "notModelled": "only stores its arguments"
+  },
+  "Parser.this[int]": {
+    "csharp": "a37cd376b7ba4af0",
+    "notModelled": "only indexes the buffer"
+  },
+  "Parser.ToString()": {
+    "csharp": "e3884387433642e8",
+    "notModelled": "only copies the buffer to a string"
+  },
+  "Utilities.Not(Predicate)": {
+    "csharp": "15fcf0123a567e4e",
+    "model": [
+      "Sprog.Parser.not_"
+    ],
+    "fstar": "82a138acebeb6e9e"
+  },
+  "Utilities.Or(Predicate, Predicate)": {
+    "csharp": "637e072816f72977",
+    "model": [
+      "Sprog.Parser.or_"
+    ],
+    "fstar": "9275f0026aa501ef"
+  }
+}

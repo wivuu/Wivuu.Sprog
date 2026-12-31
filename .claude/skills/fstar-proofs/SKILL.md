@@ -39,7 +39,10 @@ includes Z3. Unpack it outside this repository and set `FSTAR_EXE` to its
    nothing ties it to the code, so run the C# on small inputs, including empty
    input and both ends of the buffer, and compare with what the model says. Add
    this to `Tests/TestOperations.cs`, which covers every short input.
-7. **Update `proofs/README.md`**: the property proved, plus any new assumption.
+7. **Update `proofs/sync.json`**: list the definitions that model the function, and
+   run `dotnet test` to get the hashes. Compare the C# and the model line by line
+   before entering them: that comparison is what the hashes stand for.
+8. **Update `proofs/README.md`**: the property proved, plus any new assumption.
 
 ## What to prove
 

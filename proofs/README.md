@@ -3,10 +3,15 @@
 [F*](https://fstar-lang.org) proofs about Sprog's parsing operations.
 
 These are proofs about a **hand-written model** of the C#, not about the C#
-itself. The model follows the source method by method, but nothing checks that
-the two stay in step: if you change `Sprog/*.cs`, update the model as well.
-`Tests/TestOperations.cs` and `Tests/TestParserError.cs` run the real code on
-small inputs and check for the same behavior.
+itself. The model follows the source method by method. Two things keep them
+together, both part of `dotnet test`:
+
+- **`sync.json`** pairs every function in `Sprog/` with its model, or with the
+  reason it has none, and holds a hash of each. A test fails when either one
+  changes, so that someone compares them again. Comments and whitespace don't
+  count. A hash shows that the pair was compared, not that it means the same.
+- **`Tests/TestOperations.cs`** and **`Tests/TestParserError.cs`** run the real
+  code on small inputs and check for the behavior that was proved.
 
 ## Running
 
@@ -79,8 +84,5 @@ as an example for proving other parsers.
 
 ## Not modelled
 
-- `Concat(span, span)`: only calls `string.Concat`.
-- `If`, `Let`, `Declare`, `Rest`, `Return`, `Length`, the indexer and `ToString`:
-  they only pass a value through.
-- The constructors of `Parser`, `ParserError` and `ParserException`: they only
-  store values.
+Functions that only store, format or pass on a value. `sync.json` lists them with
+the reason for each.
