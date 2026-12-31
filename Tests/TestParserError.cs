@@ -32,4 +32,13 @@ public class TestParserError
 
         Assert.Equal((line, col), error.LineAndColumn);
     }
+
+    [Fact]
+    public void TestToString()
+    {
+        var error = new ParserError(1, "Expected end tag");
+
+        Assert.Equal("Expected end tag", error.ToString());
+        Assert.Equal("(2, 1) Expected end tag", error.CalculateLineAndCol("a\nb").ToString());
+    }
 }

@@ -25,25 +25,6 @@ public partial struct Parser
         return i;
     }
 
-    /// <summary>
-    /// Iterate through input until the predicate returns false or number of taken
-    /// characters taken is met
-    /// </summary>
-    /// <param name="predicate">Input test</param>
-    /// <param name="take">Number of characters to take</param>
-    /// <returns>Index match end</returns>
-    int MatchWhile(Predicate predicate, int take)
-    {
-        var buffer = Buffer;
-        var len    = Math.Min(buffer.Length, take);
-
-        var i = 0;
-        while (i < len && predicate(buffer[i]))
-            ++i;
-
-        return i;
-    }
-
     #endregion
 
     #region Take

@@ -33,14 +33,6 @@
     ],
     "fstar": "738f5f1a55f62cfb"
   },
-  "Parser.MatchWhile(Predicate, int)": {
-    "csharp": "1469a17a36013d28",
-    "model": [
-      "Sprog.Parser.match_while_loop",
-      "Sprog.Parser.match_while_take"
-    ],
-    "fstar": "a74c11479bfa7b42"
-  },
   "Parser.Take(out char)": {
     "csharp": "2e5c3ca4090a72b5",
     "model": [
@@ -279,7 +271,7 @@
     "fstar": "3529e4627190d9ae"
   },
   "ParserError.ToString()": {
-    "csharp": "e25f9dc64414716e",
+    "csharp": "079e5275bfecafcb",
     "notModelled": "only formats a message"
   },
   "Parser.Length": {

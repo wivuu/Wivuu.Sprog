@@ -54,14 +54,6 @@ let match_while (p: predicate) (b: buffer)
   : Pure nat (requires True) (ensures fun n -> is_longest_match p b (length b) n)
   = match_while_loop p b (length b) 0
 
-/// MatchWhile(Predicate, int). The C# parameter is signed: a negative [take]
-/// matches nothing.
-let match_while_take (p: predicate) (b: buffer) (take: int)
-  : Pure nat (requires True)
-    (ensures fun n -> is_longest_match p b (if take < 0 then 0 else take) n)
-  = let len = if length b <= take then length b else take in
-    if len < 0 then 0 else match_while_loop p b len 0
-
 /// A predicate that may read and change state, such as a captured variable
 type stateful_predicate (st: Type) = st -> char -> bool & st
 

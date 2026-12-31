@@ -154,10 +154,6 @@ let rec sprog_Position_calculate_loop (t : list<uint16>) (remaining : bigint) (p
 let sprog_Position_calculate_line_and_col (t : list<uint16>) (remaining : bigint) : (bigint * bigint) =
   (sprog_Position_calculate_loop t remaining t (1I))
 
-let sprog_Parser_match_while_take (p : (uint16 -> bool)) (b : list<uint16>) (take : bigint) : bigint =
-  (let len = (if (Prims.op_Less_Equals (fStar_Seq_Base_length b) take) then (fStar_Seq_Base_length b) else take) in
-   (if (Prims.op_Less len (0I)) then (0I) else (sprog_Parser_match_while_loop p b len (0I))))
-
 type sprog_Parser_stateful_predicate<'st> = ('st -> uint16 -> (bool * 'st))
 
 let rec sprog_Parser_state_after (p : ('st -> uint16 -> (bool * 'st))) (s : 'st) (b : list<uint16>) (n : bigint) : 'st =
