@@ -3,13 +3,16 @@
 [F*](https://fstar-lang.org) proofs about Sprog's parsing operations.
 
 These are proofs about a **hand-written model** of the C#, not about the C#
-itself. The model follows the source method by method. Two things keep them
-together, both part of `dotnet test`:
+itself. The model follows the source method by method. Three things keep them
+together, all part of `dotnet test`:
 
 - **`sync.json`** pairs every function in `Sprog/` with its model, or with the
   reason it has none, and holds a hash of each. A test fails when either one
   changes, so that someone compares them again. Comments and whitespace don't
   count. A hash shows that the pair was compared, not that it means the same.
+- **`Tests/TestModel.cs`** runs the C# next to F# code generated from the model,
+  and compares the results for every string of up to 5 characters over a
+  four-character alphabet, with every predicate on that alphabet.
 - **`Tests/TestOperations.cs`** and **`Tests/TestParserError.cs`** run the real
   code on small inputs and check for the behavior that was proved.
 
@@ -24,6 +27,9 @@ FSTAR_EXE=/path/to/fstar.exe ./proofs/verify.sh  # or anywhere else
 ```
 
 The script checks everything from scratch and rejects `admit` and `assume`.
+
+After changing a model, run `./proofs/generate.sh` to update the generated code in
+`generated/`. CI fails if it is out of date. The tests need only .NET, not F*.
 
 ## What is proved
 
@@ -77,6 +83,8 @@ as an example for proving other parsers.
 
 - Predicates and conditions don't throw. Apart from the stateful predicates
   above, they are also pure functions.
+- F*'s F# generator is correct, for the comparison in `TestModel.cs`. The proofs
+  don't depend on it.
 - `Concat` is given fewer than `int.MaxValue` characters.
 - `Span<T>` indexing, slicing, `StartsWith` and `CopyTo` behave as documented.
 - The unsafe pointers in `Concat` are valid. Only the characters are modelled,
