@@ -40,6 +40,11 @@ let longest_match_unique (p: predicate) (b: buffer) (limit n m: nat)
           (ensures n == m)
   = ()
 
+(*** Not, Or *)
+
+let not_ (p: predicate) : predicate = fun c -> not (p c)
+let or_ (p q: predicate) : predicate = fun c -> p c || q c
+
 (*** MatchWhile *)
 
 let rec match_while_loop (p: predicate) (b: buffer) (len: nat{len <= length b}) (i: nat{i <= len})
@@ -82,6 +87,36 @@ let rec match_while_stateful (#st: Type) (p: stateful_predicate st) (s0: st) (b:
     end
     else (i, s)
 
+(*** MatchUntil *)
+
+/// The predicate that stands for a single character
+let equal_to (c: char) : predicate = fun x -> x = c
+
+/// MemoryExtensions.IndexOf and IndexOfAny, as documented: the index of the first
+/// character that satisfies [p], or -1
+let rec index_of (p: predicate) (b: buffer) (i: nat{i <= length b})
+  : Pure int
+    (requires forall (j: nat). j < i ==> not (p (index b j)))
+    (ensures fun r ->
+      if r < 0
+      then r == -1 /\ (forall (j: nat). j < length b ==> not (p (index b j)))
+      else r < length b /\ p (index b r) /\ (forall (j: nat). j < r ==> not (p (index b j))))
+    (decreases length b - i)
+  = if i >= length b then -1
+    else if p (index b i) then i
+    else index_of p b (i + 1)
+
+/// MatchUntil(char) is the case p = equal_to value. In MatchUntil(SearchValues<char>),
+/// [p] is membership of the set. Finds what MatchWhile(Not(p)) would.
+let match_until (p: predicate) (b: buffer)
+  : Pure nat (requires True)
+    (ensures fun n ->
+      is_longest_match (not_ p) b (length b) n /\ n == match_while (not_ p) b)
+  = let i = index_of p b 0 in
+    let n: nat = if i < 0 then length b else i in
+    longest_match_unique (not_ p) b (length b) n (match_while (not_ p) b);
+    n
+
 (*** Take *)
 
 /// Take(out char)
@@ -112,6 +147,17 @@ let take_while (p: predicate) (b: buffer)
       b `equal` append m rest /\
       is_longest_match p b (length b) (length m))
   = let i = match_while p b in
+    (slice b 0 i, slice b i (length b))
+
+/// TakeUntil, for a character or a set of them, returning a span or a string: the
+/// same as Take(Not(p)), so nothing is lost and the match has no stop character
+let take_until (p: predicate) (b: buffer)
+  : Pure (buffer & buffer) (requires True)
+    (ensures fun (m, rest) ->
+      (m, rest) == take_while (not_ p) b /\
+      (forall (j: nat). j < length m ==> not (p (index m j))) /\
+      (length rest > 0 ==> p (index rest 0)))
+  = let i = match_until p b in
     (slice b 0 i, slice b i (length b))
 
 (*** Peek *)
@@ -214,20 +260,21 @@ let skip_until (c: char) (b: buffer)
       is_suffix rest b /\
       (forall (j: nat). j < length b - length rest ==> index b j <> c) /\
       (length rest > 0 ==> index rest 0 == c))
-  = skip_while (fun x -> x <> c) b
+  = slice b (match_until (equal_to c) b) (length b)
 
-/// The comparison loop of Skip(ReadOnlySpan<char>). `None` is the early return.
-let rec skip_span_loop (v: buffer) (b: buffer{length v <= length b}) (i: nat{i <= length v})
-  : Pure (option nat)
-    (requires forall (j: nat). j < i ==> index b j == index v j)
-    (ensures fun r ->
-      match r with
-      | Some n -> n == length v /\ (forall (j: nat). j < length v ==> index b j == index v j)
-      | None -> exists (j: nat). j < length v /\ index b j =!= index v j)
-    (decreases length v - i)
-  = if i < length v
-    then (if index b i <> index v i then None else skip_span_loop v b (i + 1))
-    else Some i
+/// SkipUntil(SearchValues<char>), where [p] is membership of the set
+let skip_until_any (p: predicate) (b: buffer)
+  : Pure buffer (requires True)
+    (ensures fun rest ->
+      is_suffix rest b /\
+      rest == skip_while (not_ p) b /\
+      rest == snd (take_until p b))
+  = slice b (match_until p b) (length b)
+
+/// SkipUntil(char) is the case of a set of one
+let skip_until_one (c: char) (b: buffer)
+  : Lemma (skip_until c b == skip_until_any (equal_to c) b)
+  = ()
 
 /// Skip(ReadOnlySpan<char>): all or nothing. Either all of [v] is consumed, or
 /// the input did not start with [v] and is returned untouched.
@@ -237,16 +284,11 @@ let skip_span (v b: buffer)
       is_suffix rest b /\
       (starts_with v b ==> b == append v rest) /\
       (~(starts_with v b) ==> rest == b))
-  = if length b < length v then b
-    else match skip_span_loop v b 0 with
-      | None ->
-        introduce starts_with v b ==> False
-        with assert (forall (j: nat). j < length v ==> index (slice b 0 (length v)) j == index b j);
-        b
-      | Some i ->
-        lemma_eq_intro (slice b 0 (length v)) v;
-        lemma_eq_intro b (append v (slice b i (length b)));
-        slice b i (length b)
+  = if starts_with_span v b then begin
+      lemma_split b (length v);
+      slice b (length v) (length b)
+    end
+    else b
 
 /// Skipping a literal undoes prepending it
 let skip_span_append (v rest: buffer)
@@ -278,8 +320,7 @@ let skip_if (p: predicate) (b: buffer)
       skipped == starts_with_if p b /\ rest == skip_one_if p b)
   = if length b > 0 && p (index b 0) then (true, slice b 1 (length b)) else (false, b)
 
-/// SkipIf(ReadOnlySpan<char>, out Parser) agrees with Skip(span, out bool),
-/// although one uses the library's StartsWith and the other its own loop
+/// SkipIf(ReadOnlySpan<char>, out Parser) agrees with Skip(span, out bool)
 let skip_if_span (v b: buffer)
   : Pure (bool & buffer) (requires True) (ensures fun r -> r == skip_span_out v b)
   = if starts_with_span v b then begin
@@ -298,10 +339,7 @@ let skip_span_split (v w b: buffer)
     skip_span_append v (append w rest);
     skip_span_append w rest
 
-(*** Not, Or *)
-
-let not_ (p: predicate) : predicate = fun c -> not (p c)
-let or_ (p q: predicate) : predicate = fun c -> p c || q c
+(*** Skip with Not, Or *)
 
 /// Skip(Not(p)) stops exactly where p first holds
 let skip_not (p: predicate) (b: buffer)

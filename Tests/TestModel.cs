@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Numerics;
 using Microsoft.FSharp.Collections;
 using Microsoft.FSharp.Core;
@@ -46,6 +47,9 @@ public class TestModel
 
     static string FromModel(Buffer value) =>
         string.Concat(value.Select(c => (char)c));
+
+    static (string, string) FromModel(Tuple<Buffer, Buffer> value) =>
+        (FromModel(value.Item1), FromModel(value.Item2));
 
     static (bool, string) FromModel(Tuple<bool, Buffer> value) =>
         (value.Item1, FromModel(value.Item2));
@@ -115,8 +119,6 @@ public class TestModel
 
             Assert.Equal(sprog_Parser_starts_with_if(equals, model), parser.StartsWith(c));
             Assert.Equal(FromModel(sprog_Parser_skip_one_if(equals, model)), parser.SkipOne(c).ToString());
-            Assert.Equal(FromModel(sprog_Parser_skip_until(c, model)), parser.SkipUntil(c).ToString());
-
             var rest = parser.Skip(c, out var skipped);
             Assert.Equal(FromModel(sprog_Parser_skip_char_out(c, model)), (skipped, rest.ToString()));
 
@@ -150,6 +152,69 @@ public class TestModel
             Assert.Equal((FromModel(modelMatch), FromModel(modelRest)), (matches, rest.ToString()));
             rest = parser.Take(predicate, out ReadOnlySpan<char> span);
             Assert.Equal((FromModel(modelMatch), FromModel(modelRest)), (span.ToString(), rest.ToString()));
+        }
+    }
+
+    static void CompareUntil(string input, char c)
+    {
+        var parser   = new Parser(input);
+        var model    = ToModel(input);
+        var expected = FromModel(sprog_Parser_take_until(ToModel(x => x == c), model));
+
+        var rest = parser.TakeUntil(c, out string match);
+        Assert.Equal(expected, (match, rest.ToString()));
+        rest = parser.TakeUntil(c, out ReadOnlySpan<char> span);
+        Assert.Equal(expected, (span.ToString(), rest.ToString()));
+
+        Assert.Equal(FromModel(sprog_Parser_skip_until(c, model)), parser.SkipUntil(c).ToString());
+    }
+
+    static void CompareUntil(string input, string set)
+    {
+        var parser   = new Parser(input);
+        var model    = ToModel(input);
+        var values   = SearchValues.Create(set);
+        var isInSet  = ToModel(set.Contains);
+        var expected = FromModel(sprog_Parser_take_until(isInSet, model));
+
+        var rest = parser.TakeUntil(values, out string match);
+        Assert.Equal(expected, (match, rest.ToString()));
+        rest = parser.TakeUntil(values, out ReadOnlySpan<char> span);
+        Assert.Equal(expected, (span.ToString(), rest.ToString()));
+
+        Assert.Equal(FromModel(sprog_Parser_skip_until_any(isInSet, model)), parser.SkipUntil(values).ToString());
+    }
+
+    [Fact]
+    public void TestUntil()
+    {
+        string[] sets = [.. Predicates.Select(p => string.Concat(Alphabet.Where(c => p(c))))];
+
+        foreach (var input in Inputs)
+        {
+            foreach (var c in Alphabet)
+                CompareUntil(input, c);
+
+            foreach (var set in sets)
+                CompareUntil(input, set);
+        }
+    }
+
+    /// <summary>
+    /// The search is vectorized, so it treats long inputs differently
+    /// </summary>
+    [Fact]
+    public void TestUntilLongInput()
+    {
+        for (var length = 0; length <= 70; ++length)
+        for (var position = 0; position <= length; ++position)
+        {
+            // The second 'b' must not be found instead of the first
+            var input = new string('a', position) + "b" + new string('a', length - position) + "b";
+
+            CompareUntil(input, 'b');
+            CompareUntil(input, "b\n");
+            CompareUntil(input, "\n\u3042");   // Not found, and not ASCII
         }
     }
 

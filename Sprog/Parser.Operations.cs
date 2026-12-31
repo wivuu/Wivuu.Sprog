@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
@@ -23,6 +24,34 @@ public partial struct Parser
             ++i;
 
         return i;
+    }
+
+    #endregion
+
+    #region MatchUntil
+
+    /// <summary>
+    /// Find the first occurrence of a character
+    /// </summary>
+    /// <param name="value">Character to find</param>
+    /// <returns>Index of the character, or the end of input if there is none</returns>
+    int MatchUntil(char value)
+    {
+        var i = Buffer.IndexOf(value);
+
+        return i < 0 ? Buffer.Length : i;
+    }
+
+    /// <summary>
+    /// Find the first occurrence of any of a set of characters
+    /// </summary>
+    /// <param name="values">Characters to find</param>
+    /// <returns>Index of the character, or the end of input if there is none</returns>
+    int MatchUntil(SearchValues<char> values)
+    {
+        var i = Buffer.IndexOfAny(values);
+
+        return i < 0 ? Buffer.Length : i;
     }
 
     #endregion
@@ -93,6 +122,74 @@ public partial struct Parser
     public Parser Take(Predicate predicate, out string match)
     {
         var i = MatchWhile(predicate);
+        match = Buffer[..i].ToString();
+
+        return Buffer[i..];
+    }
+
+    #endregion
+
+    #region TakeUntil
+
+    /// <summary>
+    /// Take everything before the first occurrence of a character, or all of the
+    /// input if there is none. Faster than the equivalent <c>Take(predicate)</c>
+    /// </summary>
+    /// <param name="value">Character to stop at, which is not taken</param>
+    /// <param name="match">Characters before it</param>
+    /// <returns>Remainder of input</returns>
+    public Parser TakeUntil(char value, out ReadOnlySpan<char> match)
+    {
+        var i = MatchUntil(value);
+        match = Buffer[..i];
+
+        return Buffer[i..];
+    }
+
+    /// <summary>
+    /// Take everything before the first occurrence of a character, or all of the
+    /// input if there is none. Faster than the equivalent <c>Take(predicate)</c>
+    /// </summary>
+    /// <param name="value">Character to stop at, which is not taken</param>
+    /// <param name="match">Characters before it</param>
+    /// <returns>Remainder of input</returns>
+    public Parser TakeUntil(char value, out string match)
+    {
+        var i = MatchUntil(value);
+        match = Buffer[..i].ToString();
+
+        return Buffer[i..];
+    }
+
+    /// <summary>
+    /// Take everything before the first occurrence of any of a set of characters, or
+    /// all of the input if there is none. Faster than the equivalent
+    /// <c>Take(predicate)</c>
+    /// </summary>
+    /// <param name="values">Characters to stop at, which are not taken. Create this
+    /// once, and reuse it</param>
+    /// <param name="match">Characters before them</param>
+    /// <returns>Remainder of input</returns>
+    public Parser TakeUntil(SearchValues<char> values, out ReadOnlySpan<char> match)
+    {
+        var i = MatchUntil(values);
+        match = Buffer[..i];
+
+        return Buffer[i..];
+    }
+
+    /// <summary>
+    /// Take everything before the first occurrence of any of a set of characters, or
+    /// all of the input if there is none. Faster than the equivalent
+    /// <c>Take(predicate)</c>
+    /// </summary>
+    /// <param name="values">Characters to stop at, which are not taken. Create this
+    /// once, and reuse it</param>
+    /// <param name="match">Characters before them</param>
+    /// <returns>Remainder of input</returns>
+    public Parser TakeUntil(SearchValues<char> values, out string match)
+    {
+        var i = MatchUntil(values);
         match = Buffer[..i].ToString();
 
         return Buffer[i..];
@@ -239,37 +336,31 @@ public partial struct Parser
         Buffer[MatchWhile(predicate)..];
 
     /// <summary>
-    /// Skip while predicate is true
+    /// Skip the input value, if the input starts with it
     /// </summary>
-    /// <param name="predicate">Input test</param>
+    /// <param name="predicate">Input pattern</param>
     /// <returns>Remainder of input</returns>
-    public Parser Skip(ReadOnlySpan<char> predicate)
-    {
-        var buffer = Buffer;
-        if (buffer.Length < predicate.Length)
-            return buffer;
-
-        int i;
-        for (i = 0; i < predicate.Length; ++i)
-        {
-            if (buffer[i] != predicate[i])
-                return this;
-        }
-
-        return buffer[i..];
-    }
+    public Parser Skip(ReadOnlySpan<char> predicate) =>
+        Buffer.StartsWith(predicate)
+        ? Buffer[predicate.Length..]
+        : this;
 
     /// <summary>
     /// Skip until predicate is matched
     /// </summary>
     /// <param name="predicate">Input test</param>
     /// <returns>Remainder of input</returns>
-    public Parser SkipUntil(char predicate)
-    {
-        bool neq(char c) => c != predicate;
+    public Parser SkipUntil(char predicate) =>
+        Buffer[MatchUntil(predicate)..];
 
-        return Skip(neq);
-    }
+    /// <summary>
+    /// Skip until any of a set of characters is matched
+    /// </summary>
+    /// <param name="values">Characters to stop at. Create this once, and reuse
+    /// it</param>
+    /// <returns>Remainder of input</returns>
+    public Parser SkipUntil(SearchValues<char> values) =>
+        Buffer[MatchUntil(values)..];
 
     /// <summary>
     /// Skip if the predicate is matched, returning true if skipped
