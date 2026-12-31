@@ -20,6 +20,10 @@ public static class CsvParser
 
     static bool IsFieldEnd(char c) => c is ',' or '\r' or '\n';
 
+    // Not() creates a delegate, so do it once rather than for every field
+    static readonly Predicate NotQuote    = Not(IsQuote);
+    static readonly Predicate NotFieldEnd = Not(IsFieldEnd);
+
     /// <summary>
     /// Take a field and the comma or newline after it. Quoted fields follow RFC 4180:
     /// they can contain commas and newlines, and "" stands for a quote. Spaces and
@@ -43,8 +47,8 @@ public static class CsvParser
         }
         else
         {
-            rest  = rest.Take(Not(IsFieldEnd), out value);
-            value = value.TrimEnd(' ', '\t');
+            rest  = rest.Take(NotFieldEnd, out ReadOnlySpan<char> text);
+            value = text.TrimEnd(" \t").ToString();
         }
 
         if (rest.IsEOF())
@@ -75,7 +79,7 @@ public static class CsvParser
     /// </summary>
     static bool TryTakeQuoted(Parser input, bool isFinal, out string value, out Parser rest)
     {
-        rest = input.Take(Not(IsQuote), out value);
+        rest = input.Take(NotQuote, out value);
 
         StringBuilder? builder = null;
 
@@ -93,7 +97,7 @@ public static class CsvParser
                 break;
 
             // Keep the second quote, and the text up to the next one
-            rest = rest.SkipOne().Take(Not(IsQuote), out string text);
+            rest = rest.SkipOne().Take(NotQuote, out string text);
             (builder ??= new(value)).Append('"').Append(text);
         }
 

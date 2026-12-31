@@ -9,9 +9,13 @@ using Sprache;
 using Wivuu.Sprog;
 using static System.Char;
 
-BenchmarkRunner.Run<benchmarks.Simple>();
-BenchmarkRunner.Run<benchmarks.Xml>();
-BenchmarkRunner.Run<benchmarks.Json>();
+// Run every benchmark, or choose some, for example: --filter *Csv*
+var benchmarkSwitcher = BenchmarkSwitcher.FromAssembly(typeof(benchmarks.Simple).Assembly);
+
+if (args.Length == 0)
+    benchmarkSwitcher.RunAll();
+else
+    benchmarkSwitcher.Run(args);
 
 namespace benchmarks
 {
