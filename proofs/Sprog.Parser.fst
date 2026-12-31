@@ -106,11 +106,47 @@ let peek (n: nat) (b: buffer)
       | Some m -> n <= length b /\ length m == n /\ b `equal` append m (slice b n (length b)))
   = if length b < n then None else Some (slice b 0 n)
 
-(*** StartsWith *)
+/// Peek(out char)
+let peek_one (b: buffer)
+  : Pure char (requires True) (ensures fun c -> c == fst (take_one b))
+  = if length b = 0 then nul else index b 0
 
-/// StartsWith(ReadOnlySpan<char>), i.e. MemoryExtensions.StartsWith
+(*** Tests *)
+
+/// IsEOF()
+let is_eof (b: buffer)
+  : Pure bool (requires True) (ensures fun r -> r <==> b `equal` empty)
+  = length b = 0
+
+/// The meaning of StartsWith(ReadOnlySpan<char>)
 let starts_with (v b: buffer) : prop =
   length v <= length b /\ slice b 0 (length v) == v
+
+/// StartsWith(ReadOnlySpan<char>), i.e. MemoryExtensions.StartsWith
+let starts_with_span (v b: buffer)
+  : Pure bool (requires True)
+    (ensures fun r ->
+      (r <==> starts_with v b) /\
+      (r <==> (exists (rest: buffer). b == append v rest)))
+  = let r = length v <= length b && eq (slice b 0 (length v)) v in
+    introduce starts_with v b ==> (exists (rest: buffer). b == append v rest)
+    with lemma_split b (length v);
+    introduce forall (rest: buffer). b == append v rest ==> starts_with v b
+    with introduce _ ==> _
+    with lemma_eq_intro (slice (append v rest) 0 (length v)) v;
+    r
+
+/// StartsWith(Predicate). StartsWith(char) is the case p = (fun c -> c = value).
+let starts_with_if (p: predicate) (b: buffer)
+  : Pure bool (requires True)
+    (ensures fun r -> r <==> (exists (c: char) (rest: buffer). p c /\ b == cons c rest))
+  = let r = length b > 0 && p (index b 0) in
+    introduce r == true ==> (exists (c: char) (rest: buffer). p c /\ b == cons c rest)
+    with begin
+      lemma_eq_intro b (cons (index b 0) (slice b 1 (length b)));
+      assert (p (index b 0) /\ b == cons (index b 0) (slice b 1 (length b)))
+    end;
+    r
 
 (*** Skip *)
 
@@ -189,6 +225,40 @@ let skip_span_append (v rest: buffer)
   = lemma_eq_intro (slice (append v rest) 0 (length v)) v;
     lemma_append_inj v (skip_span v (append v rest)) v rest
 
+/// Skip(ReadOnlySpan<char>, out bool)
+let skip_span_out (v b: buffer)
+  : Pure (bool & buffer) (requires True)
+    (ensures fun (skipped, rest) ->
+      (skipped <==> starts_with v b) /\ rest == skip_span v b)
+  = let skipped = starts_with_span v b in
+    (skipped, (if skipped then skip_span v b else b))
+
+/// Skip(char, out bool)
+let skip_char_out (c: char) (b: buffer)
+  : Pure (bool & buffer) (requires True)
+    (ensures fun (skipped, rest) ->
+      (if skipped then b `equal` cons c rest else rest == b) /\
+      (skipped <==> length b > 0 /\ index b 0 == c))
+  = let skipped = starts_with_if (fun x -> x = c) b in
+    (skipped, (if skipped then skip_one b else b))
+
+/// SkipIf(Predicate, out Parser)
+let skip_if (p: predicate) (b: buffer)
+  : Pure (bool & buffer) (requires True)
+    (ensures fun (skipped, rest) ->
+      skipped == starts_with_if p b /\ rest == skip_one_if p b)
+  = if length b > 0 && p (index b 0) then (true, slice b 1 (length b)) else (false, b)
+
+/// SkipIf(ReadOnlySpan<char>, out Parser) agrees with Skip(span, out bool),
+/// although one uses the library's StartsWith and the other its own loop
+let skip_if_span (v b: buffer)
+  : Pure (bool & buffer) (requires True) (ensures fun r -> r == skip_span_out v b)
+  = if starts_with_span v b then begin
+      lemma_append_inj v (slice b (length v) (length b)) v (skip_span v b);
+      (true, slice b (length v) (length b))
+    end
+    else (false, b)
+
 (*** Not, Or *)
 
 let not_ (p: predicate) : predicate = fun c -> not (p c)
@@ -220,13 +290,23 @@ let well_behaved (#a: Type) (f: condition a) : prop =
     let (ok, _, rest) = f b in
     is_suffix rest b /\ (ok ==> length rest < length b)
 
-/// TakeMany terminates for well-behaved conditions, collects at most one item
-/// per input character, and returns a suffix of the input. As in the C#, input
-/// consumed by the final, failing call is not given back.
+/// [items] are the values of successive successful calls to [f], starting at [b],
+/// and [rest] is the input left by the first call that fails
+let rec collects (#a: Type) (f: condition a) (b: buffer) (items: list a) (rest: buffer)
+  : Tot prop (decreases items)
+  = let (ok, v, next) = f b in
+    match items with
+    | [] -> ok == false /\ rest == next
+    | x :: xs -> ok == true /\ x == v /\ collects f next xs rest
+
+/// TakeMany terminates for well-behaved conditions, collects every item in
+/// order, and returns a suffix of the input. As in the C#, input consumed by the
+/// final, failing call is not given back.
 let rec take_many (#a: Type) (f: condition a) (b: buffer)
   : Pure (list a & buffer)
     (requires well_behaved f)
     (ensures fun (items, rest) ->
+      collects f b items rest /\
       is_suffix rest b /\
       List.Tot.length items <= length b)
     (decreases length b)
@@ -237,3 +317,45 @@ let rec take_many (#a: Type) (f: condition a) (b: buffer)
       (v :: items, rest)
     end
     else ([], next)
+
+/// There is only one possible result
+let rec collects_unique (#a: Type) (f: condition a) (b: buffer)
+                        (items1 items2: list a) (rest1 rest2: buffer)
+  : Lemma (requires collects f b items1 rest1 /\ collects f b items2 rest2)
+          (ensures items1 == items2 /\ rest1 == rest2)
+          (decreases items1)
+  = match items1, items2 with
+    | _ :: xs, _ :: ys -> let (_, _, next) = f b in collects_unique f next xs ys rest1 rest2
+    | _ -> ()
+
+/// Why [well_behaved] is needed: if the condition succeeds without consuming
+/// anything, no finite list of items is a result, so the C# loops forever
+let rec take_many_stuck (#a: Type) (f: condition a) (b: buffer) (items: list a) (rest: buffer)
+  : Lemma (requires (let (ok, _, next) = f b in ok == true /\ next == b))
+          (ensures ~(collects f b items rest))
+          (decreases items)
+  = match items with
+    | [] -> ()
+    | _ :: xs -> take_many_stuck f b xs rest
+
+(*** Assert, Fail *)
+
+/// What a call that may throw does. [Throws] carries ParserException.Remaining.
+type outcome =
+  | Continues: buffer -> outcome
+  | Throws: remaining: nat -> outcome
+
+/// Fail(string)
+let fail (b: buffer) : outcome = Throws (length b)
+
+/// Assert(bool, string)
+let assert_that (assertion: bool) (b: buffer)
+  : Pure outcome (requires True)
+    (ensures fun r -> r == (if assertion then Continues b else fail b))
+  = if not assertion then Throws (length b) else Continues b
+
+/// Assert(ReadOnlySpan<char>): a non-empty message is the failure
+let assert_message (message b: buffer)
+  : Pure outcome (requires True)
+    (ensures fun r -> r == assert_that (is_eof message) b)
+  = if length message > 0 then Throws (length b) else Continues b

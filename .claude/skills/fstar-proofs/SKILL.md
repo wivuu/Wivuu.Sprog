@@ -38,7 +38,7 @@ includes Z3. Unpack it outside this repository and set `FSTAR_EXE` to its
 6. **Compare the model with the real C#.** The model is written by hand and
    nothing ties it to the code, so run the C# on small inputs, including empty
    input and both ends of the buffer, and compare with what the model says. Add
-   useful cases to `Tests/`.
+   this to `Tests/TestOperations.cs`, which covers every short input.
 7. **Update `proofs/README.md`**: the property proved, plus any new assumption.
 
 ## What to prove

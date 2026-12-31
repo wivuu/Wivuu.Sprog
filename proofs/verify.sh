@@ -14,6 +14,6 @@ fi
 rm -rf obj && mkdir obj
 
 # --report_assumes error rejects admit() and assume
-for module in Sprog.Parser.fst Sprog.Position.fst; do
+for module in Sprog.Parser.fst Sprog.Position.fst Sprog.Concat.fst; do
     "$fstar" --report_assumes error --cache_checked_modules --cache_dir obj "$module"
 done

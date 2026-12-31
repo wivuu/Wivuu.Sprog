@@ -82,3 +82,13 @@ let calculate_correct (t: buffer) (i: nat{i <= length t})
   : Lemma (calculate_line_and_col t (length t - i) == position t i)
   = lemma_eq_intro t (slice t 0 (length t));
     calculate_loop_correct t i 0
+
+/// An error raised by a parser over part of [t] is reported where that parser
+/// starts. Every operation returns a suffix of its input, so this covers any
+/// parser derived from `new Parser(t)`.
+let failure_position (t b: buffer)
+  : Lemma (requires is_suffix b t)
+          (ensures (let Throws remaining = fail b in
+                    remaining <= length t /\
+                    calculate_line_and_col t remaining == position t (length t - length b)))
+  = calculate_correct t (length t - length b)
