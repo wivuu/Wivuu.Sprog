@@ -73,6 +73,20 @@ Apple M2 Pro, 1 CPU, 10 logical and 10 physical cores
 | NewtonsoftJson | 5.642 μs | 0.0294 μs | 0.0260 μs |  1.89 | 1.6556 | 0.0610 |  13.56 KB |        2.54 |
 
 
+### CSV
+
+Reading 1,000 records of 5 fields with the [example reader](Tests/TestCsv.cs), with and without quoted fields. Measured later than the others, on .NET 10.0.14. [CsvHelper](https://github.com/JoshClose/CsvHelper) and [Sep](https://github.com/nietras/Sep) are dedicated CSV readers that use SIMD, and are 2 to 3 times faster.
+
+| Method       | Quoted | Mean      | Error    | StdDev   | Ratio | Gen0    | Gen1   | Allocated | Alloc Ratio |
+|------------- |------- |----------:|---------:|---------:|------:|--------:|-------:|----------:|------------:|
+| SprogCsv     | False  | 247.85 μs | 1.642 μs | 1.536 μs |  1.00 | 28.8086 |      - | 236.53 KB |        1.00 |
+| CsvHelperCsv | False  |  95.77 μs | 0.440 μs | 0.390 μs |  0.39 | 28.4424 |      - | 232.41 KB |        0.98 |
+| SepCsv       | False  |  74.00 μs | 1.182 μs | 1.105 μs |  0.30 | 28.3203 |      - | 232.09 KB |        0.98 |
+|              |        |           |          |          |       |         |        |           |             |
+| SprogCsv     | True   | 298.49 μs | 2.219 μs | 1.853 μs |  1.00 | 69.8242 | 0.4883 | 570.79 KB |        1.00 |
+| CsvHelperCsv | True   | 138.81 μs | 0.332 μs | 0.294 μs |  0.47 | 29.5410 |      - | 241.35 KB |        0.42 |
+| SepCsv       | True   | 118.70 μs | 1.025 μs | 0.856 μs |  0.40 | 29.2969 |      - | 240.76 KB |        0.42 |
+
 
 ## Roadmap
 - Improved samples and documentation
