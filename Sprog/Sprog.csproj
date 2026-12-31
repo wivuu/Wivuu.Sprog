@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <Nullable>enable</Nullable>
     <PackageId>Wivuu.Sprog</PackageId>
     <Authors>Erik O'Leary</Authors>
@@ -13,6 +13,13 @@
     <RootNamespace>Wivuu.Sprog</RootNamespace>
     <LangVersion>latest</LangVersion>
     <PackageReleaseNotes>
+    - Add TakeUntil, and SkipUntil for a set of characters. They use a vectorized search, so
+      they are faster than Take(predicate) and Skip(predicate)
+    - Speed up SkipUntil(char), which no longer allocates, and Skip("literal")
+    - Fix the line and column of errors at the start of a line, which were reported at the end
+      of the previous line
+    - Errors in empty input now have a LineAndColumn of (1, 1) rather than null
+    - Remove a stray ' from the end of ParserError messages that have a line and column
     - Drop the netwasm0.1 target, which NetWasm 0.15 deprecates: NetWasm projects that target
       net10.0-netwasm use the net10.0 build. Projects that still target netwasm0.1 can stay on 0.6.0
     </PackageReleaseNotes>
