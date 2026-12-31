@@ -154,6 +154,9 @@ let rec sprog_Position_calculate_loop (t : list<uint16>) (remaining : bigint) (p
 let sprog_Position_calculate_line_and_col (t : list<uint16>) (remaining : bigint) : (bigint * bigint) =
   (sprog_Position_calculate_loop t remaining t (1I))
 
+let sprog_Parser_or_ (p : (uint16 -> bool)) (q : (uint16 -> bool)) (c : uint16) : bool =
+  ((p c) || (q c))
+
 type sprog_Parser_stateful_predicate<'st> = ('st -> uint16 -> (bool * 'st))
 
 let rec sprog_Parser_state_after (p : ('st -> uint16 -> (bool * 'st))) (s : 'st) (b : list<uint16>) (n : bigint) : 'st =
@@ -167,11 +170,25 @@ let rec sprog_Parser_match_while_stateful (p : ('st -> uint16 -> (bool * 'st))) 
                                                          | (ok, s') -> 
                                                              (if ok then (sprog_Parser_match_while_stateful p s0 b (Prims.op_Plus i (1I)) s') else (i, s')))) else (i, s))
 
+let sprog_Parser_equal_to (c : uint16) (x : uint16) : bool =
+  (x = c)
+
+let rec sprog_Parser_index_of (p : (uint16 -> bool)) (b : list<uint16>) (i : bigint) : bigint =
+  (if (Prims.op_Greater_Equals i (fStar_Seq_Base_length b)) then (-1I) else (if (p (fStar_Seq_Base_index b i)) then i else (sprog_Parser_index_of p b (Prims.op_Plus i (1I)))))
+
+let sprog_Parser_match_until (p : (uint16 -> bool)) (b : list<uint16>) : bigint =
+  (let i = (sprog_Parser_index_of p b (0I)) in
+   (if (Prims.op_Less i (0I)) then (fStar_Seq_Base_length b) else i))
+
 let sprog_Parser_take_one (b : list<uint16>) : (uint16 * list<uint16>) =
   (if (Prims.op_Greater (fStar_Seq_Base_length b) (0I)) then ((fStar_Seq_Base_index b (0I)), (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b))) else (sprog_Parser_nul, b))
 
 let sprog_Parser_take_if (p : (uint16 -> bool)) (b : list<uint16>) : (uint16 * list<uint16>) =
   (if ((Prims.op_Greater (fStar_Seq_Base_length b) (0I)) && (p (fStar_Seq_Base_index b (0I)))) then ((fStar_Seq_Base_index b (0I)), (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b))) else (sprog_Parser_nul, b))
+
+let sprog_Parser_take_until (p : (uint16 -> bool)) (b : list<uint16>) : (list<uint16> * list<uint16>) =
+  (let i = (sprog_Parser_match_until p b) in
+   ((fStar_Seq_Base_slice b (0I) i), (fStar_Seq_Base_slice b i (fStar_Seq_Base_length b))))
 
 type sprog_Parser_peeked =
   | Sprog_Parser_Default
@@ -207,17 +224,13 @@ let sprog_Parser_skip_one_if (p : (uint16 -> bool)) (b : list<uint16>) : list<ui
   (if ((Prims.op_Greater (fStar_Seq_Base_length b) (0I)) && (p (fStar_Seq_Base_index b (0I)))) then (fStar_Seq_Base_slice b (1I) (fStar_Seq_Base_length b)) else b)
 
 let sprog_Parser_skip_until (c : uint16) (b : list<uint16>) : list<uint16> =
-  (sprog_Parser_skip_while (fun (x : uint16) -> (x <> c)) b)
+  (fStar_Seq_Base_slice b (sprog_Parser_match_until (sprog_Parser_equal_to c) b) (fStar_Seq_Base_length b))
 
-let rec sprog_Parser_skip_span_loop (v : list<uint16>) (b : list<uint16>) (i : bigint) : option<bigint> =
-  (if (Prims.op_Less i (fStar_Seq_Base_length v)) then (if ((fStar_Seq_Base_index b i) <> (fStar_Seq_Base_index v i)) then None else (sprog_Parser_skip_span_loop v b (Prims.op_Plus i (1I)))) else (Some (i)))
+let sprog_Parser_skip_until_any (p : (uint16 -> bool)) (b : list<uint16>) : list<uint16> =
+  (fStar_Seq_Base_slice b (sprog_Parser_match_until p b) (fStar_Seq_Base_length b))
 
 let sprog_Parser_skip_span (v : list<uint16>) (b : list<uint16>) : list<uint16> =
-  (if (Prims.op_Less (fStar_Seq_Base_length b) (fStar_Seq_Base_length v)) then b else (match (sprog_Parser_skip_span_loop v b (0I)) with
-                                                                                       | None -> 
-                                                                                           b
-                                                                                       | (Some (i)) -> 
-                                                                                           (fStar_Seq_Base_slice b i (fStar_Seq_Base_length b))))
+  (if (sprog_Parser_starts_with_span v b) then (fStar_Seq_Base_slice b (fStar_Seq_Base_length v) (fStar_Seq_Base_length b)) else b)
 
 let sprog_Parser_skip_span_out (v : list<uint16>) (b : list<uint16>) : (bool * list<uint16>) =
   (let skipped = (sprog_Parser_starts_with_span v b) in
@@ -232,9 +245,6 @@ let sprog_Parser_skip_if (p : (uint16 -> bool)) (b : list<uint16>) : (bool * lis
 
 let sprog_Parser_skip_if_span (v : list<uint16>) (b : list<uint16>) : (bool * list<uint16>) =
   (if (sprog_Parser_starts_with_span v b) then (true, (fStar_Seq_Base_slice b (fStar_Seq_Base_length v) (fStar_Seq_Base_length b))) else (false, b))
-
-let sprog_Parser_or_ (p : (uint16 -> bool)) (q : (uint16 -> bool)) (c : uint16) : bool =
-  ((p c) || (q c))
 
 type sprog_Parser_outcome =
   | Sprog_Parser_Continues of list<uint16>

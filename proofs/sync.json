@@ -33,6 +33,23 @@
     ],
     "fstar": "738f5f1a55f62cfb"
   },
+  "Parser.MatchUntil(char)": {
+    "csharp": "424b35097ecbb870",
+    "model": [
+      "Sprog.Parser.equal_to",
+      "Sprog.Parser.index_of",
+      "Sprog.Parser.match_until"
+    ],
+    "fstar": "7b0528ab6ae48af5"
+  },
+  "Parser.MatchUntil(SearchValues<char>)": {
+    "csharp": "fdcbbbe1899bbe9d",
+    "model": [
+      "Sprog.Parser.index_of",
+      "Sprog.Parser.match_until"
+    ],
+    "fstar": "d2b40aa446cd5c23"
+  },
   "Parser.Take(out char)": {
     "csharp": "2e5c3ca4090a72b5",
     "model": [
@@ -60,6 +77,34 @@
       "Sprog.Parser.take_while"
     ],
     "fstar": "d85563940072ea6b"
+  },
+  "Parser.TakeUntil(char, out ReadOnlySpan<char>)": {
+    "csharp": "db69677b9fa70e20",
+    "model": [
+      "Sprog.Parser.take_until"
+    ],
+    "fstar": "e80efd1eefc212e0"
+  },
+  "Parser.TakeUntil(char, out string)": {
+    "csharp": "8986df9d89be0427",
+    "model": [
+      "Sprog.Parser.take_until"
+    ],
+    "fstar": "e80efd1eefc212e0"
+  },
+  "Parser.TakeUntil(SearchValues<char>, out ReadOnlySpan<char>)": {
+    "csharp": "b13e68e01abbfc53",
+    "model": [
+      "Sprog.Parser.take_until"
+    ],
+    "fstar": "e80efd1eefc212e0"
+  },
+  "Parser.TakeUntil(SearchValues<char>, out string)": {
+    "csharp": "15a7277fce24790f",
+    "model": [
+      "Sprog.Parser.take_until"
+    ],
+    "fstar": "e80efd1eefc212e0"
   },
   "Parser.TakeMany<T>(TakeManyCondition<T>, out List<T>)": {
     "csharp": "b763483e0240f5a2",
@@ -132,19 +177,25 @@
     "fstar": "d1f5aa4d543ab5dc"
   },
   "Parser.Skip(ReadOnlySpan<char>)": {
-    "csharp": "e2e73c6befab358a",
+    "csharp": "509a3fe0b910f288",
     "model": [
-      "Sprog.Parser.skip_span_loop",
       "Sprog.Parser.skip_span"
     ],
-    "fstar": "f7fb0f20a5e29693"
+    "fstar": "60f046cd33aa7a71"
   },
   "Parser.SkipUntil(char)": {
-    "csharp": "9b7ad173378f8947",
+    "csharp": "21737a5069414ffe",
     "model": [
       "Sprog.Parser.skip_until"
     ],
-    "fstar": "741d6aa477c61f2a"
+    "fstar": "1e8ea9f7700ddf8a"
+  },
+  "Parser.SkipUntil(SearchValues<char>)": {
+    "csharp": "5558ebbd00f529b4",
+    "model": [
+      "Sprog.Parser.skip_until_any"
+    ],
+    "fstar": "efe306eda216ba68"
   },
   "Parser.SkipIf(Predicate, out Parser)": {
     "csharp": "a2b18809c1b4c304",

@@ -75,17 +75,19 @@ Apple M2 Pro, 1 CPU, 10 logical and 10 physical cores
 
 ### CSV
 
-Reading 1,000 records of 5 fields with the [example reader](Tests/TestCsv.cs), with and without quoted fields. Measured later than the others, on .NET 10.0.14. [CsvHelper](https://github.com/JoshClose/CsvHelper) and [Sep](https://github.com/nietras/Sep) are dedicated CSV readers that use SIMD, and are 2 to 3 times faster.
+Reading 1,000 records of 5 fields with the [example reader](Tests/TestCsv.cs), with and without quoted fields. Measured later than the others, on .NET 10.0.14. [CsvHelper](https://github.com/JoshClose/CsvHelper) and [Sep](https://github.com/nietras/Sep) are dedicated CSV readers that use SIMD, and are 1.2 to 1.6 times faster.
+
+The reader finds the end of each field with `TakeUntil`, which stops at a character or at any in a `SearchValues<char>`. It searches many characters at once, so prefer it to `Take(predicate)` when you know the characters to stop at.
 
 | Method       | Quoted | Mean      | Error    | StdDev   | Ratio | Gen0    | Gen1   | Allocated | Alloc Ratio |
 |------------- |------- |----------:|---------:|---------:|------:|--------:|-------:|----------:|------------:|
-| SprogCsv     | False  | 247.85 μs | 1.642 μs | 1.536 μs |  1.00 | 28.8086 |      - | 236.53 KB |        1.00 |
-| CsvHelperCsv | False  |  95.77 μs | 0.440 μs | 0.390 μs |  0.39 | 28.4424 |      - | 232.41 KB |        0.98 |
-| SepCsv       | False  |  74.00 μs | 1.182 μs | 1.105 μs |  0.30 | 28.3203 |      - | 232.09 KB |        0.98 |
+| SprogCsv     | False  | 113.85 μs | 0.214 μs | 0.178 μs |  1.00 | 28.9307 | 0.2441 | 236.53 KB |        1.00 |
+| CsvHelperCsv | False  |  91.91 μs | 0.211 μs | 0.197 μs |  0.81 | 28.4424 |      - | 232.41 KB |        0.98 |
+| SepCsv       | False  |  71.59 μs | 0.328 μs | 0.306 μs |  0.63 | 28.3203 |      - | 232.09 KB |        0.98 |
 |              |        |           |          |          |       |         |        |           |             |
-| SprogCsv     | True   | 298.49 μs | 2.219 μs | 1.853 μs |  1.00 | 69.8242 | 0.4883 | 570.79 KB |        1.00 |
-| CsvHelperCsv | True   | 138.81 μs | 0.332 μs | 0.294 μs |  0.47 | 29.5410 |      - | 241.35 KB |        0.42 |
-| SepCsv       | True   | 118.70 μs | 1.025 μs | 0.856 μs |  0.40 | 29.2969 |      - | 240.76 KB |        0.42 |
+| SprogCsv     | True   | 184.91 μs | 0.389 μs | 0.364 μs |  1.00 | 69.8242 | 0.4883 | 570.79 KB |        1.00 |
+| CsvHelperCsv | True   | 131.29 μs | 0.703 μs | 0.657 μs |  0.71 | 29.5410 |      - | 241.35 KB |        0.42 |
+| SepCsv       | True   | 112.55 μs | 0.807 μs | 0.755 μs |  0.61 | 29.4189 |      - | 240.76 KB |        0.42 |
 
 
 ## Roadmap

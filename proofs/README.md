@@ -12,7 +12,8 @@ together, all part of `dotnet test`:
   count. A hash shows that the pair was compared, not that it means the same.
 - **`Tests/TestModel.cs`** runs the C# next to F# code generated from the model,
   and compares the results for every string of up to 5 characters over a
-  four-character alphabet, with every predicate on that alphabet.
+  four-character alphabet, with every predicate on that alphabet. `TakeUntil` and
+  `SkipUntil`, which use a vectorized search, are also compared on longer inputs.
 - **`Tests/TestOperations.cs`** and **`Tests/TestParserError.cs`** run the real
   code on small inputs and check for the behavior that was proved.
 
@@ -47,7 +48,7 @@ After changing a model, run `./proofs/generate.sh` to update the generated code 
 | `IsEOF` | True only for empty input |
 | `StartsWith` | True exactly when the input is the value followed by something |
 | `Skip(predicate)`, `SkipOne` | Same remainder as `Take`; `Skip` twice is the same as once |
-| `SkipUntil(char)` | Stops at the first occurrence, or at the end of input |
+| `TakeUntil`, `SkipUntil` | Stop at the first occurrence of the character, or of any in the set, or at the end of input; the same as `Take` and `Skip` with `Not(predicate)` |
 | `Skip(span)` | Removes the whole literal, or returns the input untouched; skipping a literal in two parts is the same as skipping it whole |
 | `Skip(..., out bool)`, `SkipIf` | The result says whether anything matched, and all the variants agree |
 | `Not`, `Or` | `Skip` stops where the combined predicate says it should |
@@ -86,7 +87,8 @@ as an example for proving other parsers.
 - F*'s F# generator is correct, for the comparison in `TestModel.cs`. The proofs
   don't depend on it.
 - `Concat` is given fewer than `int.MaxValue` characters.
-- `Span<T>` indexing, slicing, `StartsWith` and `CopyTo` behave as documented.
+- `Span<T>` indexing, slicing, `StartsWith`, `IndexOf`, `IndexOfAny` and `CopyTo`
+  behave as documented.
 - The unsafe pointers in `Concat` are valid. Only the characters are modelled,
   not memory.
 
