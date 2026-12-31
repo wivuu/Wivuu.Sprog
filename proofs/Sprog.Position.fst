@@ -23,10 +23,20 @@ let rec line_start (t: buffer) (i: nat{i <= length t}) : n: nat{n <= i} =
 let position (t: buffer) (i: nat{i <= length t}) : int & int =
   (1 + newlines t i, 1 + i - line_start t i)
 
+/// [p1] comes before [p2] in the text
+let before (p1 p2: int & int) : bool =
+  fst p1 < fst p2 || (fst p1 = fst p2 && snd p1 < snd p2)
+
+/// Positions increase with the offset, so no two offsets share a position
+let rec position_increasing (t: buffer) (i: nat) (j: nat{i < j /\ j <= length t})
+  : Lemma (ensures before (position t i) (position t j)) (decreases j)
+  = if i < j - 1 then position_increasing t i (j - 1)
+
 (*** Implementation *)
 
-/// The for loop. [prev] is `prevline`.
-let rec calculate_loop (t: buffer) (remaining: nat{remaining <= length t})
+/// The for loop. [prev] is `prevline`. [remaining] can be any integer, because
+/// ParserError has a public constructor that doesn't check it.
+let rec calculate_loop (t: buffer) (remaining: int)
                        (prev: buffer{length prev <= length t}) (line: int)
   : Tot (int & int) (decreases length prev)
   = let line_end = skip_while not_newline prev in
@@ -37,7 +47,7 @@ let rec calculate_loop (t: buffer) (remaining: nat{remaining <= length t})
       (line, 1 + index - line_start)
     else calculate_loop t remaining next (line + 1)
 
-let calculate_line_and_col (t: buffer) (remaining: nat{remaining <= length t})
+let calculate_line_and_col (t: buffer) (remaining: int)
   : int & int
   = calculate_loop t remaining t 1
 
@@ -92,3 +102,29 @@ let failure_position (t b: buffer)
                     remaining <= length t /\
                     calculate_line_and_col t remaining == position t (length t - length b)))
   = calculate_correct t (length t - length b)
+
+(*** Invalid values of Remaining *)
+
+/// More characters remaining than the text has, for example because it isn't the
+/// text that was parsed: line 1, with a column that is zero or negative
+let calculate_too_many_remaining (t: buffer) (remaining: int)
+  : Lemma (requires remaining > length t)
+          (ensures calculate_line_and_col t remaining == (1, 1 - (remaining - length t)))
+  = ()
+
+let rec calculate_loop_negative (t: buffer) (remaining: int)
+                                (prev: buffer{length prev <= length t}) (line: int)
+  : Lemma (requires remaining < 0)
+          (ensures (let (l, c) = calculate_loop t 0 prev line in
+                    calculate_loop t remaining prev line == (l, c - remaining)))
+          (decreases length prev)
+  = let line_end = skip_while not_newline prev in
+    if length line_end > 0 then calculate_loop_negative t remaining (skip_one line_end) (line + 1)
+
+/// A negative number remaining: the last line, that far past its end
+let calculate_negative_remaining (t: buffer) (remaining: int)
+  : Lemma (requires remaining < 0)
+          (ensures (let (line, col) = position t (length t) in
+                    calculate_line_and_col t remaining == (line, col - remaining)))
+  = calculate_loop_negative t remaining t 1;
+    calculate_correct t (length t)
